@@ -22,13 +22,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: read
+      contents: write
+      pull-requests: write
     steps:
+      - name: Resolve sync token
+        id: auth
+        uses: DMedina559/.github/actions/get-sync-token@main
+        with:
+          app-id: ${{ secrets.SYNC_APP_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
+          repositories: bsm-home-assistant-integration
+          fallback-token: ${{ secrets.CROSS_REPO_TOKEN }}
+
+      - name: Validate sync token
+        if: steps.auth.outputs.token == ''
+        run: |
+          echo "Configure SYNC_APP_ID + SYNC_APP_PRIVATE_KEY (recommended) or CROSS_REPO_TOKEN." >&2
+          exit 1
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           ref: dev
-          persist-credentials: false
+          token: ${{ steps.auth.outputs.token }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -53,8 +69,7 @@ jobs:
           )
           for rel in (
               "custom_components/bedrock_server_manager/manifest.json",
-              "pyproject.toml",
-              ".pre-commit-config.yaml",
+              "requirements-test.txt",
           ):
               path = Path(rel)
               updated, count = pattern.subn(rf"\g<1>{sha}\g<2>", path.read_text(encoding="utf-8"))
@@ -72,40 +87,16 @@ jobs:
       - name: Install dependencies and run lint + tests
         if: steps.update.outputs.changed == 'true'
         run: |
-          python -m pip install --group dev
+          python -m pip install -r requirements-test.txt
           python -m black --check --workers 1 custom_components tests
           python -m isort --check-only custom_components tests
           python -m flake8 --jobs 1 custom_components tests
           python -m mypy custom_components/bedrock_server_manager
           python -m pytest tests
 
-      - name: Resolve sync token
-        if: steps.update.outputs.changed == 'true'
-        id: auth
-        uses: DMedina559/.github/actions/get-sync-token@main
-        with:
-          app-id: ${{ secrets.SYNC_APP_ID }}
-          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
-          repositories: bsm-home-assistant-integration
-          fallback-token: ${{ secrets.CROSS_REPO_TOKEN }}
-
-      - name: Validate sync token
-        if: steps.update.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ steps.auth.outputs.token }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Configure SYNC_APP_ID and SYNC_APP_PRIVATE_KEY or CROSS_REPO_TOKEN."
-            exit 1
-          fi
-          gh api "repos/$GITHUB_REPOSITORY" --silent || {
-            echo "::error::Sync token is invalid or cannot access the repository."
-            exit 1
-          }
-
       - name: Create or update Pull Request
         if: steps.update.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ steps.auth.outputs.token }}
           base: dev
