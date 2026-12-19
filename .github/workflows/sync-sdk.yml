@@ -22,29 +22,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
-      - name: Resolve sync token
-        id: auth
-        uses: DMedina559/.github/actions/get-sync-token@main
-        with:
-          app-id: ${{ secrets.SYNC_APP_ID }}
-          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
-          repositories: bsm-home-assistant-integration
-          fallback-token: ${{ secrets.CROSS_REPO_TOKEN }}
-
-      - name: Validate sync token
-        if: steps.auth.outputs.token == ''
-        run: |
-          echo "Configure SYNC_APP_ID + SYNC_APP_PRIVATE_KEY (recommended) or CROSS_REPO_TOKEN." >&2
-          exit 1
-
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           ref: dev
-          token: ${{ steps.auth.outputs.token }}
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -94,6 +78,30 @@ jobs:
           python -m flake8 --jobs 1 custom_components tests
           python -m mypy custom_components/bedrock_server_manager
           python -m pytest tests
+
+      - name: Resolve sync token
+        if: steps.update.outputs.changed == 'true'
+        id: auth
+        uses: DMedina559/.github/actions/get-sync-token@main
+        with:
+          app-id: ${{ secrets.SYNC_APP_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
+          repositories: bsm-home-assistant-integration
+          fallback-token: ${{ secrets.CROSS_REPO_TOKEN }}
+
+      - name: Validate sync token
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Configure SYNC_APP_ID and SYNC_APP_PRIVATE_KEY or CROSS_REPO_TOKEN."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY" --silent || {
+            echo "::error::Sync token is invalid or cannot access the repository."
+            exit 1
+          }
 
       - name: Create or update Pull Request
         if: steps.update.outputs.changed == 'true'
