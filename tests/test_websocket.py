@@ -279,3 +279,37 @@ async def test_event_correlation_metadata_reaches_ha_automations(hass, api):
     assert received[0]["event_id"] == "event-1"
     assert received[0]["correlation_id"] == "operation-1"
     ws.coordinator_refresh_callback.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_worker_skips_unused_telemetry_topics_when_providers_empty(hass, api):
+    ws = BsmWebSocketManager(
+        hass,
+        api,
+        Mock(),
+        Mock(),
+        ["selected"],
+        "http://bsm",
+        Mock(),
+        Mock(),
+        monitored_servers_provider=lambda: set(),
+        monitor_application_metrics_provider=lambda: False,
+    )
+    subscribed = asyncio.Event()
+    client = Mock()
+    client.subscribe = AsyncMock()
+    client.__aenter__ = AsyncMock(return_value=client)
+    client.__aexit__ = AsyncMock(return_value=None)
+
+    async def listen():
+        subscribed.set()
+        await asyncio.Event().wait()
+        yield {}
+
+    client.listen = listen
+    api.websocket_connect.return_value = client
+    await ws.async_start()
+    await asyncio.wait_for(subscribed.wait(), 1)
+    topics = [call.args[0] for call in client.subscribe.call_args_list]
+    assert topics == ["*"]
+    await ws.async_stop()

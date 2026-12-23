@@ -419,3 +419,122 @@ async def test_manager_preserves_new_plugin_scope_flags_via_typed_sdk(hass, api)
     assert data["plugins_status"]["profiles"]["has_global_settings"] is True
     assert data["plugins_status"]["profiles"]["has_server_settings"] is True
     api.plugins.async_get_plugin_statuses.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_live_telemetry_pushes_deduplicate_round_and_throttle(hass, api):
+    from custom_components.bedrock_server_manager.coordinator import (
+        ApplicationMonitorCoordinator,
+    )
+
+    monitor = ApplicationMonitorCoordinator(hass, api)
+    notifications = 0
+
+    def on_update():
+        nonlocal notifications
+        notifications += 1
+
+    remove = monitor.async_add_listener(on_update)
+    try:
+        monitor.update_metrics(
+            {
+                "epoch": "a",
+                "revision": 1,
+                "timestamp": 1000.0,
+                "uptime_seconds": 10.0,
+                "app_cpu_percent": 1.24,
+                "app_ram_mb": 128.44,
+            }
+        )
+        assert notifications == 1
+        assert monitor.data["metrics"]["app_cpu_percent"] == 1.2
+        assert monitor.data["metrics"]["app_ram_mb"] == 128.4
+
+        # Sub-decimal jitter + ticking uptime/timestamp must not notify listeners.
+        monitor.update_metrics(
+            {
+                "epoch": "a",
+                "revision": 2,
+                "timestamp": 1003.0,
+                "uptime_seconds": 13.0,
+                "app_cpu_percent": 1.21,
+                "app_ram_mb": 128.42,
+            }
+        )
+        assert notifications == 1
+
+        # A real change inside the throttle window is also suppressed until interval elapses.
+        monitor.update_metrics(
+            {
+                "epoch": "a",
+                "revision": 3,
+                "timestamp": 1006.0,
+                "uptime_seconds": 16.0,
+                "app_cpu_percent": 5.0,
+                "app_ram_mb": 128.4,
+            }
+        )
+        assert notifications == 1
+
+        # Once the throttle window elapses, real changes publish.
+        monitor._last_metrics_push -= 31.0
+        monitor.update_metrics(
+            {
+                "epoch": "a",
+                "revision": 4,
+                "timestamp": 1036.0,
+                "uptime_seconds": 46.0,
+                "app_cpu_percent": 5.0,
+                "app_ram_mb": 128.4,
+            }
+        )
+        assert notifications == 2
+        assert monitor.data["metrics"]["app_cpu_percent"] == 5.0
+    finally:
+        remove()
+
+    # Server process_info: stopped->stopped is suppressed; stopped->running publishes immediately.
+    server = MinecraftBedrockCoordinator(hass, server_api(api), "test", 30)
+    server.async_set_updated_data(await server._async_update_data())
+    server_notifications = 0
+
+    def on_server_update():
+        nonlocal server_notifications
+        server_notifications += 1
+
+    remove_server = server.async_add_listener(on_server_update)
+    try:
+        server.update_process_info(
+            {"epoch": "one", "revision": 2, "process_info": None}
+        )
+        assert server_notifications == 0
+
+        server.update_process_info(
+            {
+                "epoch": "one",
+                "revision": 3,
+                "process_info": {"pid": 99, "cpu_percent": 3.44, "memory_mb": 200.12},
+            }
+        )
+        assert server_notifications == 1
+        assert server.data["server_status"] == "RUNNING"
+        assert server.data["process_info"]["cpu_percent"] == 3.4
+
+        # Unchanged rounded values do not notify listeners.
+        server.update_process_info(
+            {
+                "epoch": "one",
+                "revision": 4,
+                "process_info": {"pid": 99, "cpu_percent": 3.41, "memory_mb": 200.14},
+            }
+        )
+        assert server_notifications == 1
+
+        # Transition back to stopped notifies immediately regardless of throttle.
+        server.update_process_info(
+            {"epoch": "one", "revision": 5, "process_info": None}
+        )
+        assert server_notifications == 2
+        assert server.data["server_status"] == "STOPPED"
+    finally:
+        remove_server()

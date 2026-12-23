@@ -312,6 +312,14 @@ async def _async_setup_entry(  # noqa: C901
         if server_data:
             server_data["coordinator"].update_process_info(payload)
 
+    def _monitored_servers() -> set[str]:
+        entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
+        return {
+            name
+            for name, server_data in entry_data.get("servers", {}).items()
+            if server_data["coordinator"].process_metric_consumers > 0
+        }
+
     ws_manager = BsmWebSocketManager(
         hass,
         api_client,
@@ -323,6 +331,10 @@ async def _async_setup_entry(  # noqa: C901
         monitor_coordinator.set_websocket_connected,
         event_names=entry.options.get("event_names"),
         forward_events=entry.options.get("forward_events", True),
+        monitored_servers_provider=_monitored_servers,
+        monitor_application_metrics_provider=lambda: (
+            monitor_coordinator.metric_consumers > 0
+        ),
     )
     hass.data[DOMAIN][entry.entry_id]["ws_manager"] = ws_manager
 

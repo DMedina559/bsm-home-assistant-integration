@@ -343,6 +343,18 @@ class MinecraftServerSensor(
             KEY_SERVER_BANS_COUNT: "server_bans",
         }.get(self.entity_description.key)
 
+    async def async_added_to_hass(self) -> None:
+        """Track enabled process-metric sensors so idle servers avoid live polling."""
+        await super().async_added_to_hass()
+        if self.resource == "process_info":
+            self.coordinator.process_metric_consumers += 1
+            self.async_on_remove(self._release_process_metrics)
+
+    def _release_process_metrics(self) -> None:
+        self.coordinator.process_metric_consumers = max(
+            0, self.coordinator.process_metric_consumers - 1
+        )
+
     @property
     def available(self) -> bool:
         resource = self.resource
@@ -378,17 +390,19 @@ class MinecraftServerSensor(
                 return str(server_status).capitalize()
             return None
         if key == ATTR_CPU_PERCENT:
-            return (
+            val = (
                 process_info.get("cpu_percent")
                 if isinstance(process_info, dict)
                 else None
             )
+            return round(val, 1) if isinstance(val, float) else val
         if key == ATTR_MEMORY_MB:
-            return (
+            val = (
                 process_info.get("memory_mb")
                 if isinstance(process_info, dict)
                 else None
             )
+            return round(val, 1) if isinstance(val, float) else val
         if key == KEY_SERVER_PERMISSIONS_COUNT:
             return len(data.get("server_permissions", []))
         if key == KEY_SERVER_ADDONS_COUNT:
