@@ -80,6 +80,8 @@ class BsmWebSocketManager:
         connection_callback: Callable,
         event_names: list[str] | None = None,
         forward_events: bool = True,
+        monitored_servers_provider: Callable[[], set[str]] | None = None,
+        monitor_application_metrics_provider: Callable[[], bool] | None = None,
     ) -> None:
         self.hass = hass
         self.api_client = api_client
@@ -91,6 +93,10 @@ class BsmWebSocketManager:
         self.update_application_metrics_callback = update_application_metrics_callback
         self.connection_callback = connection_callback
         self.server_names = frozenset(server_names)
+        self._monitored_servers_provider = monitored_servers_provider
+        self._monitor_application_metrics_provider = (
+            monitor_application_metrics_provider
+        )
         self.ws_client: WebSocketClient | None = None
         self._worker: asyncio.Task | None = None
         self._is_connected = False
@@ -131,10 +137,19 @@ class BsmWebSocketManager:
                 self.ws_client = await self.api_client.websocket_connect()
                 async with self.ws_client:
                     # The wildcard receives future core/plugin events and owner task updates.
-                    # Explicit resource topics still enable selected-server producers.
-                    topics = ["*", "application-metrics"] + [
-                        f"resource-monitor:{name}" for name in self.server_names
-                    ]
+                    # Only subscribe to high-frequency telemetry topics when enabled entities consume them.
+                    topics = ["*"]
+                    if (
+                        self._monitor_application_metrics_provider is None
+                        or self._monitor_application_metrics_provider()
+                    ):
+                        topics.append("application-metrics")
+                    monitored = (
+                        self.server_names
+                        if self._monitored_servers_provider is None
+                        else self.server_names & self._monitored_servers_provider()
+                    )
+                    topics.extend(f"resource-monitor:{name}" for name in monitored)
                     for topic in topics:
                         await self.ws_client.subscribe(topic)
                     self._is_connected = True
