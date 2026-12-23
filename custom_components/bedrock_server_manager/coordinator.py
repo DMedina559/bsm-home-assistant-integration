@@ -4,7 +4,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Mapping
 from datetime import timedelta
-from time import time
+from time import monotonic, time
 from typing import Any
 
 from bsm_api_client import AuthError, BedrockServerManagerApi
@@ -22,6 +22,47 @@ from .state import ResourceState
 
 _LOGGER = logging.getLogger(__name__)
 MIN_API_TIMEOUT = 180
+DEFAULT_TELEMETRY_PUSH_INTERVAL = 30.0
+_METRICS_VOLATILE_KEYS = frozenset(
+    {"timestamp", "epoch", "revision", "uptime_seconds", "loop_lag_ms"}
+)
+_ROUNDED_METRIC_KEYS = frozenset(
+    {
+        "app_cpu_percent",
+        "app_ram_mb",
+        "loop_lag_ms",
+        "sys_cpu_percent",
+        "sys_ram_mb",
+        "sys_ram_total_mb",
+        "sys_ram_percent",
+        "disk_read_kib_s",
+        "disk_write_kib_s",
+        "net_rx_kib_s",
+        "net_tx_kib_s",
+    }
+)
+
+
+def _normalize_process_info(info: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Round noisy process floats so sub-decimal jitter does not churn Recorder."""
+    if not isinstance(info, dict):
+        return info
+    normalized = dict(info)
+    for key in ("cpu_percent", "memory_mb"):
+        value = normalized.get(key)
+        if isinstance(value, float):
+            normalized[key] = round(value, 1)
+    return normalized
+
+
+def _normalize_metrics(payload: dict[str, Any]) -> dict[str, Any]:
+    """Round noisy metric floats for stable Recorder storage."""
+    normalized = dict(payload)
+    for key in _ROUNDED_METRIC_KEYS:
+        value = normalized.get(key)
+        if isinstance(value, float):
+            normalized[key] = round(value, 1)
+    return normalized
 
 
 def json_data(value: Any) -> Any:
@@ -378,6 +419,9 @@ class MinecraftBedrockCoordinator(BsmCoordinator):
             config_entry,
         )
         self.server_name = server_name
+        self.process_metric_consumers = 0
+        self._min_push_interval = DEFAULT_TELEMETRY_PUSH_INTERVAL
+        self._last_process_push: float = 0.0
         self.defaults = {
             "process_info": None,
             "server_settings": {},
@@ -396,9 +440,13 @@ class MinecraftBedrockCoordinator(BsmCoordinator):
         }
 
     def update_process_info(self, payload: dict[str, Any]) -> None:
-        """Apply a revisioned process snapshot without inventing process values."""
+        """Apply a revisioned process snapshot without churning unchanged state."""
         if not self.state.accept("process_info", payload):
             return
+        had_error = (
+            "process_info" in self.resource_errors
+            or "process_info" in self.unavailable_resources
+        )
         self.resource_errors.pop("process_info", None)
         self.unavailable_resources.discard("process_info")
         self.forbidden_resources.discard("process_info")
@@ -406,17 +454,37 @@ class MinecraftBedrockCoordinator(BsmCoordinator):
         # Prevent an HTTP poll started before this push from overwriting it.
         for key in ("process_info", "summary"):
             self._push_generation[key] = self._push_generation.get(key, 0) + 1
+        previous_data = self.data or {}
+        old_process = previous_data.get("process_info")
+        old_status = previous_data.get("server_status", "UNKNOWN")
+        process = _normalize_process_info(payload.get("process_info"))
         data = {
             **self.defaults,
-            **(self.data or {}),
-            "process_info": payload.get("process_info"),
+            **previous_data,
+            "process_info": process,
             "status": "success",
         }
-        process = data["process_info"]
         if process and process.get("pid"):
             data["server_status"] = "RUNNING"
         elif data["server_status"] == "RUNNING":
             data["server_status"] = "STOPPED"
+        status_or_lifecycle_changed = (
+            self.data is None
+            or had_error
+            or data["server_status"] != old_status
+            or (old_process is None) != (process is None)
+            or (old_process or {}).get("pid") != (process or {}).get("pid")
+        )
+        if not status_or_lifecycle_changed:
+            if process == old_process:
+                return
+            now = monotonic()
+            if (
+                self._last_process_push
+                and (now - self._last_process_push) < self._min_push_interval
+            ):
+                return
+        self._last_process_push = monotonic()
         self._publish_push(data)
 
     async def _async_update_data(self) -> dict:
@@ -585,8 +653,12 @@ class ApplicationMonitorCoordinator(BsmCoordinator):
         )
         self.defaults = {"metrics": {}, "health": {}}
         self.diagnostic_consumers = 0
+        self.metric_consumers = 0
         self.websocket_connected = False
         self.http_connected = False
+        self._min_push_interval = DEFAULT_TELEMETRY_PUSH_INTERVAL
+        self._last_metrics_push: float = 0.0
+        self._last_metrics_comparable: dict[str, Any] | None = None
 
     def set_websocket_connected(self, connected: bool) -> None:
         """Notify connection entities without changing HTTP availability."""
@@ -594,19 +666,39 @@ class ApplicationMonitorCoordinator(BsmCoordinator):
         self.async_update_listeners()
 
     def update_metrics(self, payload: dict[str, Any]) -> None:
-        """Store the latest live sample; history belongs in HA's recorder."""
+        """Store the latest live sample, throttling and deduplicating Recorder writes."""
         if not self.state.accept("metrics", payload):
             return
+        had_error_or_empty = (
+            "metrics" in self.resource_errors
+            or "metrics" in self.unavailable_resources
+            or not (self.data or {}).get("metrics")
+        )
         self._push_generation["metrics"] = self._push_generation.get("metrics", 0) + 1
         self.resource_errors.pop("metrics", None)
         self.forbidden_resources.discard("metrics")
         self.unavailable_resources.discard("metrics")
         self.resource_updated_at["metrics"] = time()
+        normalized = _normalize_metrics(payload)
+        comparable = {
+            k: v for k, v in normalized.items() if k not in _METRICS_VOLATILE_KEYS
+        }
+        if not had_error_or_empty:
+            if comparable == self._last_metrics_comparable:
+                return
+            now = monotonic()
+            if (
+                self._last_metrics_push
+                and (now - self._last_metrics_push) < self._min_push_interval
+            ):
+                return
+        self._last_metrics_push = monotonic()
+        self._last_metrics_comparable = comparable
         self._publish_push(
             {
                 **self.defaults,
                 **(self.data or {}),
-                "metrics": payload,
+                "metrics": normalized,
                 "status": "success",
             }
         )

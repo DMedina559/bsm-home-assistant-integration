@@ -59,6 +59,11 @@ async def test_native_units_statistics_and_unavailable_values(hass, api):
         1700000000, timezone.utc
     )
     assert entities["uptime_seconds"].native_unit_of_measurement == "s"
+    assert not entities["uptime_seconds"].entity_registry_enabled_default
+    assert entities["started_at"].device_class == SensorDeviceClass.TIMESTAMP
+    assert entities["started_at"].native_value == datetime.fromtimestamp(
+        1700000000 - 120, timezone.utc
+    )
     assert "history" not in coordinator.data["metrics"]
 
 
@@ -279,7 +284,7 @@ async def test_consolidated_health_removes_old_registry_entities(hass, api):
         "app_cpu_percent",
         "app_ram_mb",
         "background_task_count",
-        "uptime_seconds",
+        "started_at",
         "sys_cpu_percent",
         "sys_ram_percent",
     }

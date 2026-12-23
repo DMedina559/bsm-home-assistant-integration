@@ -312,6 +312,8 @@ class MinecraftServerSettingSwitch(
 ):
     """Switch for managing a specific server setting via BSM."""
 
+    _unrecorded_attributes = VOLATILE_ATTRIBUTES
+
     def __init__(
         self,
         coordinator: MinecraftBedrockCoordinator,
