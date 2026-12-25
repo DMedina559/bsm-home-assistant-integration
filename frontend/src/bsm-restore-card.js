@@ -2,6 +2,34 @@ import { html, register } from "./base.js";
 import { InspectorCard, responseValue } from "./inspector.js";
 import { outcomeValue } from "./task-outcome.js";
 
+const DEFAULT_BACKUP_CHOICES = [
+  { value: "world", label: "Active world (includes world packs)" },
+  { value: "server.properties", label: "Server properties" },
+  { value: "allowlist.json", label: "Allowlist" },
+  { value: "permissions.json", label: "Player permissions" },
+  { value: "script_config", label: "Script configuration" },
+  { value: "bsm_settings", label: "BSM server settings" },
+  { value: "behavior_packs", label: "Server behavior packs" },
+  { value: "resource_packs", label: "Server resource packs" },
+  {
+    value: "development_behavior_packs",
+    label: "Development behavior packs",
+  },
+  {
+    value: "development_resource_packs",
+    label: "Development resource packs",
+  },
+];
+
+const DEFAULT_BACKUP_COMPONENTS = [
+  "world",
+  "server.properties",
+  "allowlist.json",
+  "permissions.json",
+  "script_config",
+  "bsm_settings",
+];
+
 class RestoreCard extends InspectorCard {
   static title = "Server backups";
   static key = "world_backups_count";
@@ -11,7 +39,10 @@ class RestoreCard extends InspectorCard {
     backups: { state: true },
     backupId: { state: true },
     mode: { state: true },
+    encryption: { state: true },
     stopStartServer: { state: true },
+    stopRunningOnRestore: { state: true },
+    restartOnRestore: { state: true },
     components: { state: true },
     choices: { state: true },
     manifest: { state: true },
@@ -28,13 +59,17 @@ class RestoreCard extends InspectorCard {
     this.backups = null;
     this.backupId = "";
     this.mode = "default";
+    this.encryption = "default";
     this.stopStartServer = false;
-    this.components = [];
-    this.choices = [];
+    this.stopRunningOnRestore = true;
+    this.restartOnRestore = true;
+    this.components = [...DEFAULT_BACKUP_COMPONENTS];
+    this.choices = DEFAULT_BACKUP_CHOICES.map((choice) => ({ ...choice }));
     this.manifest = null;
     this.plan = null;
     this.selectedComponents = [];
     this._handled = new Set();
+    this._discoveredFor = "";
   }
   selectedChanged() {
     super.selectedChanged();
@@ -43,12 +78,49 @@ class RestoreCard extends InspectorCard {
   reconnected() {
     super.reconnected();
     this.plan = null;
+    this._discoveredFor = "";
+    if (this.available) this.syncState();
+  }
+  syncState() {
+    if (!this.available || this._discoveredFor === this.selection) return;
+    this._discoveredFor = this.selection;
+    this.discoverComponentChoices(false);
   }
   chooseBackup(value) {
     this.backupId = value;
     this.manifest = null;
     this.plan = null;
     this.selectedComponents = [];
+  }
+  async discoverComponentChoices(reportErrors = true) {
+    const generation = this._generation;
+    try {
+      const discovered = responseValue(
+        await this.responseService("discover_operations", {}),
+      );
+      if (generation !== this._generation) return;
+      const schema = discovered?.operations?.find(
+        (o) => o.operation_id === "create_server_snapshot",
+      )?.request_body?.content?.["application/json"]?.schema;
+      const raw = schema?.properties?.components;
+      const selection = raw?.anyOf?.find((s) => s.type === "array") || raw;
+      const discoveredChoices = (selection?.items?.enum || []).map((value) => ({
+        value,
+        label: selection?.["x-bsm-choice-labels"]?.[value] || value,
+      }));
+      if (discoveredChoices.length) {
+        this.choices = discoveredChoices;
+        if (!this.components.length)
+          this.components = selection?.["x-bsm-default-components"] || [
+            ...DEFAULT_BACKUP_COMPONENTS,
+          ];
+      }
+    } catch (error) {
+      if (generation === this._generation) {
+        if (reportErrors) this.error = error.message;
+        else this._discoveredFor = "";
+      }
+    }
   }
   async refresh() {
     const generation = this._generation;
@@ -57,25 +129,7 @@ class RestoreCard extends InspectorCard {
     this.backups = value.backups || [];
     if (!this.backups.some((b) => b.backup_id === this.backupId))
       this.chooseBackup("");
-    try {
-      const discovered = responseValue(
-        await this.responseService("discover_operations", {}),
-      );
-      if (generation !== this._generation) return;
-      const schema = discovered.operations.find(
-        (o) => o.operation_id === "create_server_snapshot",
-      )?.request_body?.content?.["application/json"]?.schema;
-      const raw = schema?.properties?.components;
-      const selection = raw?.anyOf?.find((s) => s.type === "array") || raw;
-      this.choices = (selection?.items?.enum || []).map((value) => ({
-        value,
-        label: selection?.["x-bsm-choice-labels"]?.[value] || value,
-      }));
-      if (!this.components.length)
-        this.components = selection?.["x-bsm-default-components"] || [];
-    } catch (error) {
-      if (generation === this._generation) this.error = error.message;
-    }
+    await this.discoverComponentChoices(true);
   }
   _showTasks() {
     super._showTasks();
@@ -103,6 +157,9 @@ class RestoreCard extends InspectorCard {
       if (task.result?.plan?.backup_id === this.backupId)
         this.plan = task.result.plan;
     }
+  }
+  componentLabel(id) {
+    return this.choices.find((c) => c.value === id)?.label || id;
   }
   selectionFields(options, selected, change) {
     return html`<fieldset ?disabled=${this.busy || this.loading}>
@@ -135,7 +192,7 @@ class RestoreCard extends InspectorCard {
     const disabled = this.busy || this.loading || !this.available;
     const archived = Object.entries(this.manifest?.components || {})
       .filter(([, v]) => v === "included")
-      .map(([value]) => ({ value, label: value }));
+      .map(([value]) => ({ value, label: this.componentLabel(value) }));
     return this.frame(
       html`${this.readNotice()}
         <div class="actions">
@@ -148,14 +205,47 @@ class RestoreCard extends InspectorCard {
           "Backup contents",
           this.mode,
           [
-            { value: "default", label: "Global defaults" },
-            { value: "world", label: "World" },
+            { value: "default", label: "Use configured default" },
+            { value: "world", label: "World only" },
             { value: "selected", label: "Selected components" },
             { value: "full", label: "Full server directory" },
           ],
           (v) => (this.mode = v),
         )}
+        ${
+          this.mode === "world"
+            ? html`<p class="muted">
+                Captures the active world and its world-local packs.
+              </p>`
+            : ""
+        }
+        ${
+          this.mode === "full"
+            ? html`<p class="muted">
+                Includes every world, binaries, configuration, server packs, and
+                BSM server settings. Stop the server first or enable stop and
+                restart.
+              </p>`
+            : ""
+        }
         ${this.mode === "selected" ? this.selectionFields(this.choices, this.components, (v) => (this.components = v)) : ""}
+        ${
+          this.mode === "selected" && !this.components.length
+            ? html`<p class="error" role="alert">
+                Select at least one component.
+              </p>`
+            : ""
+        }
+        ${this.selectInput(
+          "Encryption",
+          this.encryption,
+          [
+            { value: "default", label: "Use configured default" },
+            { value: "encrypted", label: "Encrypted" },
+            { value: "plain", label: "Unencrypted" },
+          ],
+          (v) => (this.encryption = v),
+        )}
         <label class="row">
           <input
             style="width:auto"
@@ -167,7 +257,8 @@ class RestoreCard extends InspectorCard {
           Stop server before backup and restart after
         </label>
         <button
-          ?disabled=${disabled || (this.mode === "selected" && !this.components.length)}
+          class="primary"
+          ?disabled=${disabled || this.actionDenied("create_server_snapshot") || (this.mode === "selected" && !this.components.length)}
           @click=${() =>
             this.action(
               "create_server_snapshot",
@@ -180,6 +271,9 @@ class RestoreCard extends InspectorCard {
                         ? { components: this.components }
                         : {}),
                     }),
+                ...(this.encryption === "default"
+                  ? {}
+                  : { encrypted: this.encryption === "encrypted" }),
                 ...(this.stopStartServer ? { stop_start_server: true } : {}),
               },
               "Backup requested.",
@@ -226,7 +320,29 @@ class RestoreCard extends InspectorCard {
         ${
           this.plan
             ? html`<h3>Restore review</h3>
-                ${outcomeValue({ ...this.plan, token: undefined })}<button
+                ${outcomeValue({ ...this.plan, token: undefined })}
+                <label class="row">
+                  <input
+                    style="width:auto"
+                    type="checkbox"
+                    .checked=${this.stopRunningOnRestore}
+                    ?disabled=${disabled}
+                    @change=${(e) => (this.stopRunningOnRestore = e.target.checked)}
+                  />
+                  Stop server if running before restore
+                </label>
+                <label class="row">
+                  <input
+                    style="width:auto"
+                    type="checkbox"
+                    .checked=${this.restartOnRestore}
+                    ?disabled=${disabled}
+                    @change=${(e) => (this.restartOnRestore = e.target.checked)}
+                  />
+                  Restart server after restore
+                </label>
+                <button
+                  class="primary"
                   ?disabled=${disabled}
                   @click=${() => {
                     const plan = this.plan;
@@ -236,6 +352,8 @@ class RestoreCard extends InspectorCard {
                         backup_id: plan.backup_id,
                         components: plan.components,
                         token: plan.token,
+                        stop_running: this.stopRunningOnRestore,
+                        restart: this.restartOnRestore,
                         ...this.credential(),
                       },
                       "Restore requested.",

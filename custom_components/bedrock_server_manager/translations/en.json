@@ -987,6 +987,10 @@
         },
         "encrypted": {
           "name": "Encrypted"
+        },
+        "stop_start_server": {
+          "name": "Stop and restart server",
+          "description": "Stop the server before creating the backup and restart it afterward."
         }
       }
     },

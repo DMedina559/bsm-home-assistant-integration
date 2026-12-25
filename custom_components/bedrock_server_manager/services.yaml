@@ -1212,6 +1212,12 @@ create_server_snapshot:
       required: false
       selector:
         boolean: {}
+    stop_start_server:
+      name: Stop and restart server
+      description: Stop the server before creating the backup and restart it afterward.
+      required: false
+      selector:
+        boolean: {}
 
 inspect_server_snapshot:
   name: Inspect server snapshot
