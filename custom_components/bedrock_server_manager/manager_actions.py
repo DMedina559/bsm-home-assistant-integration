@@ -7,9 +7,12 @@ from typing import Any, Dict, List, Optional
 from bsm_api_client import BedrockServerManagerApi
 from bsm_api_client.models import (
     AddPlayersPayload,
+    PlayerPayload,
     PluginStatusSetPayload,
+    RemovePlayersPayload,
     SettingItemResponse,
     TriggerEventPayload,
+    UpdatePlayerPayload,
 )
 
 from .action_common import _base_api_call_handler
@@ -18,11 +21,44 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def _async_handle_add_global_players(
-    api: BedrockServerManagerApi, players_data: List[str], manager_id: str
+    api: BedrockServerManagerApi,
+    players_data: List[Dict[str, str]],
+    manager_id: str,
 ):
-    payload = AddPlayersPayload(players=players_data)
+    payload = AddPlayersPayload(
+        players=[
+            PlayerPayload(name=str(player["name"]), xuid=str(player["xuid"]))
+            for player in players_data
+        ]
+    )
     return await _base_api_call_handler(
         api.players.async_add_players(payload), "Add global players", manager_id
+    )
+
+
+async def _async_handle_update_global_player(
+    api: BedrockServerManagerApi,
+    current_xuid: str,
+    player_name: str,
+    xuid: str,
+    manager_id: str,
+):
+    payload = UpdatePlayerPayload(name=player_name, xuid=xuid)
+    return await _base_api_call_handler(
+        api.players.async_update_player(current_xuid, payload),
+        "Update global player",
+        manager_id,
+    )
+
+
+async def _async_handle_remove_global_players(
+    api: BedrockServerManagerApi, xuids: List[str], manager_id: str
+):
+    payload = RemovePlayersPayload(players=xuids)
+    return await _base_api_call_handler(
+        api.players.async_remove_players(payload),
+        "Remove global players",
+        manager_id,
     )
 
 

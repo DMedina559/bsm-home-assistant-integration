@@ -1,4 +1,5 @@
 import { BsmCard, html, register } from "./base.js";
+import { isValidXuid } from "./model.js";
 class PermissionsCard extends BsmCard {
   static title = "Server permissions";
   static key = "server_permissions_count";
@@ -37,18 +38,36 @@ class PermissionsCard extends BsmCard {
     this.syncState();
   }
   add() {
-    if (!this.playerName.trim() || !/^\d{16,19}$/.test(this.xuid)) {
-      this.error = "Enter a player name and a 16–19 digit XUID.";
+    const trimmedXuid = (this.xuid || "").trim();
+    if (!this.playerName.trim() || !isValidXuid(trimmedXuid)) {
+      this.error =
+        "Enter a player name and a valid unsigned 64-bit integer XUID.";
       return;
     }
-    this.draft.set(this.xuid, {
+    this.draft.set(trimmedXuid, {
       name: this.playerName.trim(),
-      xuid: this.xuid,
+      xuid: trimmedXuid,
       permission_level: "member",
     });
     this.playerName = "";
     this.xuid = "";
     this.requestUpdate();
+  }
+  async remove(player) {
+    if (!player?.xuid) return;
+    if (
+      await this.action(
+        "remove_permissions",
+        { xuids: [player.xuid] },
+        `Removed ${player.name || player.xuid} from permissions.`,
+        {
+          confirm: `Remove ${player.name || player.xuid} from server permissions?`,
+        },
+      )
+    ) {
+      this.draft.reset(this.draft.live);
+      this.requestUpdate();
+    }
   }
   choosePlayer(value) {
     const player = this.knownPlayers().find((player) => player.xuid === value);
@@ -79,6 +98,7 @@ class PermissionsCard extends BsmCard {
               <tr>
                 <th>Player</th>
                 <th>Permission</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -96,6 +116,15 @@ class PermissionsCard extends BsmCard {
                           this.requestUpdate();
                         },
                       )}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        ?disabled=${!this.available || this.busy || this.actionDenied("remove_permissions")}
+                        @click=${() => this.remove(p)}
+                      >
+                        Remove
+                      </button>
                     </td>
                   </tr>`,
               )}

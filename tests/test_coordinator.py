@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 import pytest
 from bsm_api_client import AuthError, CannotConnectError
 from bsm_api_client.models import (
+    BackupSummary,
     GetAllKnownPlayersResponse,
     GetAllowlistResponse,
     GetAllServerSettingsResponse,
@@ -18,8 +19,8 @@ from bsm_api_client.models import (
     GetSystemAndAppInfoResponse,
     ListAvailableAddonsResponse,
     ListAvailableWorldsResponse,
-    ListBackupFilesResponse,
     ListInstalledAddonsResponse,
+    ListSnapshotsResponse,
     ServerSummary,
 )
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -62,8 +63,19 @@ def server_api(api):
             status="success", addons={"behavior_packs": [], "resource_packs": []}
         )
     )
-    api.content.async_list_server_backups = AsyncMock(
-        return_value=ListBackupFilesResponse(backups=["backup.zip"])
+    api.backups = SimpleNamespace(
+        async_list=AsyncMock(
+            return_value=ListSnapshotsResponse(
+                backups=[
+                    BackupSummary(
+                        backup_id="snap-1",
+                        filename="backup.zip",
+                        size=1024,
+                        encrypted=False,
+                    )
+                ]
+            )
+        )
     )
     return api
 

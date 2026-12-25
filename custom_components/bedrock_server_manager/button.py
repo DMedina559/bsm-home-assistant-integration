@@ -324,7 +324,7 @@ class MinecraftServerButton(
             "restart_server": lambda: api.servers.async_restart_server(name),
             "update_server": lambda: api.servers.async_update_server(name),
             "trigger_server_backup_all": lambda: api.content.async_trigger_server_backup(
-                name, SnapshotCreatePayload(mode="full")
+                name, SnapshotCreatePayload()
             ),
             "export_server_world": lambda: api.content.async_export_server_world(name),
             "prune_server_backups": lambda: api.content.async_prune_server_backups(

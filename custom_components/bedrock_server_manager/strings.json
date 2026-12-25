@@ -263,6 +263,10 @@
         "components": {
           "name": "Components",
           "description": "Component IDs to include in selected mode."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before creating the backup and restart it afterward."
         }
       }
     },
@@ -373,6 +377,14 @@
         "filename": {
           "name": "Addon Filename",
           "description": "The name of the .mcaddon or .mcpack file (e.g., 'MyAwesomeAddon.mcaddon') located in the BSM manager's 'content/addons' directory. Can include subdirectories relative to 'content/addons'."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before installing the addon and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -392,11 +404,49 @@
     },
     "add_global_players": {
       "name": "Add/Update Global Players",
-      "description": "Adds or updates players in the BSM manager's global player list (players.json). This is a global manager action; target a BSM manager instance.",
+      "description": "Adds or updates players in the BSM manager's global player database. This is a global manager action; target a BSM manager instance.",
       "fields": {
         "players": {
-          "name": "Players Data",
-          "description": "A list of player strings, each in \"PlayerName:PlayerXUID\" format. Example: [\"Steve:123...\", \"Alex:456...\"]. Input as a YAML/JSON list."
+          "name": "Players",
+          "description": "A list of player objects, each with \"name\" (gamertag) and \"xuid\" (unsigned 64-bit integer string). Input as a YAML/JSON list."
+        }
+      }
+    },
+    "update_global_player": {
+      "name": "Update Global Player",
+      "description": "Updates an existing player's gamertag and/or XUID in the BSM manager's global player database. Targets a BSM manager instance.",
+      "fields": {
+        "current_xuid": {
+          "name": "Current XUID",
+          "description": "The player's existing XUID to update."
+        },
+        "player_name": {
+          "name": "Player Name",
+          "description": "The updated gamertag for the player."
+        },
+        "xuid": {
+          "name": "New XUID",
+          "description": "The updated unsigned 64-bit integer XUID for the player."
+        }
+      }
+    },
+    "remove_global_players": {
+      "name": "Remove Global Players",
+      "description": "Removes one or more players by XUID from the BSM manager's global player database. Targets a BSM manager instance.",
+      "fields": {
+        "xuids": {
+          "name": "Player XUIDs",
+          "description": "A list of player XUIDs to remove from the global player database."
+        }
+      }
+    },
+    "remove_permissions": {
+      "name": "Remove Server Player Permissions",
+      "description": "Removes one or more players by XUID from the targeted server's permissions.json.",
+      "fields": {
+        "xuids": {
+          "name": "Player XUIDs",
+          "description": "A list of player XUIDs to remove from server permissions."
         }
       }
     },
@@ -561,6 +611,14 @@
         "pack_type": {
           "name": "Pack Type",
           "description": "The type of the addon pack (behavior or resource)."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before applying addon changes and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -575,6 +633,14 @@
         "pack_type": {
           "name": "Pack Type",
           "description": "The type of the addon pack (behavior or resource)."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before applying addon changes and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -589,6 +655,14 @@
         "pack_type": {
           "name": "Pack Type",
           "description": "The type of the addon pack (behavior or resource)."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before applying addon changes and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -603,6 +677,14 @@
         "uuids": {
           "name": "Pack UUIDs",
           "description": "A list of addon UUIDs in the desired order."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before reordering addons and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -621,6 +703,14 @@
         "subpack_name": {
           "name": "Subpack Name",
           "description": "The name of the subpack to activate."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before updating the subpack and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -945,6 +1035,10 @@
         },
         "encrypted": {
           "name": "Encrypted"
+        },
+        "stop_start_server": {
+          "name": "Stop and restart server",
+          "description": "Stop the server before creating the backup and restart it afterward."
         }
       }
     },

@@ -170,7 +170,10 @@ async def test_real_entry_registers_entities_actions_live_updates_and_unloads(
         assert result["results"][0]["result"]["task_id"] == "backup-task"
         backup_args = api.content.async_trigger_server_backup.await_args.args
         assert backup_args[0] == "test"
-        assert backup_args[1].model_dump(exclude_none=True) == {"mode": "full"}
+        assert backup_args[1].model_dump(exclude_none=True) == {
+            "mode": "full",
+            "stop_start_server": False,
+        }
         updated = await hass.services.async_call(
             DOMAIN,
             "update_server",

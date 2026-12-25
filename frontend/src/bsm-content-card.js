@@ -7,6 +7,7 @@ class ContentCard extends BsmCard {
     file: { state: true },
     uploadPath: { state: true },
     canUpload: { state: true },
+    stopStartServer: { state: true },
   };
   static getConfigForm() {
     const form = super.getConfigForm();
@@ -25,6 +26,7 @@ class ContentCard extends BsmCard {
   selectedChanged() {
     this.file = "";
     this.canUpload = false;
+    this.stopStartServer = false;
     this._checked = "";
   }
   reconnected() {
@@ -78,9 +80,22 @@ class ContentCard extends BsmCard {
             this.source = v;
             this.file = "";
           },
-        )}${this.selectInput("File", this.file || "", [{ value: "", label: "Select file" }, ...files], (v) => (this.file = v))}${source && unavailable(source) ? html`<p class="error">The content source is unavailable.</p>` : ""}<button
+        )}${this.selectInput("File", this.file || "", [{ value: "", label: "Select file" }, ...files], (v) => (this.file = v))}${source && unavailable(source) ? html`<p class="error">The content source is unavailable.</p>` : ""}${
+          type === "addon"
+            ? html`<label class="row">
+                <input
+                  style="width:auto"
+                  type="checkbox"
+                  .checked=${Boolean(this.stopStartServer)}
+                  ?disabled=${!this.available || this.busy}
+                  @change=${(e) => (this.stopStartServer = e.target.checked)}
+                />
+                Stop server before installing addon and restart after
+              </label>`
+            : ""
+        }<button
           ?disabled=${!this.available || this.busy || this.actionDenied(`install_${type}`) || !this.file || unavailable(source)}
-          @click=${() => this.action(`install_${type}`, { filename: this.file }, "Request accepted.", { confirm: type === "world" ? "Installing a world replaces this server’s current world. Continue?" : null })}
+          @click=${() => this.action(`install_${type}`, { filename: this.file, ...(type === "addon" && this.stopStartServer ? { stop_start_server: true } : {}) }, "Request accepted.", { confirm: type === "world" ? "Installing a world replaces this server’s current world. Continue?" : null })}
         >
           Install ${type}
         </button>

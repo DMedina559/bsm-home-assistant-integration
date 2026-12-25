@@ -141,6 +141,12 @@ trigger_backup:
       required: false
       selector:
         object: {}
+    stop_start_server:
+      name: Stop and Restart Server
+      description: Stop the server before creating the backup and restart it afterward.
+      required: false
+      selector:
+        boolean: {}
 
 restore_backup:
   name: Restore Server Backup
@@ -387,6 +393,18 @@ install_addon:
       example: "CoolBehaviorPack.mcpack"
       selector:
         text: {}
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before installing the addon and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 configure_os_service:
   name: Configure Server OS Service
@@ -413,17 +431,79 @@ configure_os_service:
 
 add_global_players:
   name: Add/Update Global Players
-  description: "Adds or updates players in the BSM manager's global player list (players.json). This is a global manager action; target a BSM manager instance."
+  description: "Adds or updates players in the BSM manager's global player database. This is a global manager action; target a BSM manager instance."
   target:
     entity:
       domain: sensor
       integration: bedrock_server_manager
   fields:
     players:
-      name: Players Data
-      description: 'A list of player strings, each in "PlayerName:PlayerXUID" format. Example: ["Steve:123...", "Alex:456..."]. Input as a YAML/JSON list.'
+      name: Players
+      description: 'A list of player objects, each with "name" (gamertag) and "xuid" (unsigned 64-bit integer string). Input as a YAML/JSON list.'
       required: true
-      example: '["NewPlayer:1234567890123456", "AnotherOne:9876543210987654"]'
+      example: '[{"name": "Steve", "xuid": "2535412345678901"}, {"name": "Alex", "xuid": "2535498765432109"}]'
+      selector:
+        object: {}
+
+update_global_player:
+  name: Update Global Player
+  description: "Updates an existing player's gamertag and/or XUID in the BSM manager's global player database. Targets a BSM manager instance."
+  target:
+    entity:
+      domain: sensor
+      integration: bedrock_server_manager
+  fields:
+    current_xuid:
+      name: Current XUID
+      description: "The player's existing XUID to update."
+      required: true
+      example: "2535412345678901"
+      selector:
+        text:
+    player_name:
+      name: Player Name
+      description: "The updated gamertag for the player."
+      required: true
+      example: "Steve"
+      selector:
+        text:
+    xuid:
+      name: New XUID
+      description: "The updated unsigned 64-bit integer XUID for the player."
+      required: true
+      example: "2535412345678901"
+      selector:
+        text:
+
+remove_global_players:
+  name: Remove Global Players
+  description: "Removes one or more players by XUID from the BSM manager's global player database. Targets a BSM manager instance."
+  target:
+    entity:
+      domain: sensor
+      integration: bedrock_server_manager
+  fields:
+    xuids:
+      name: Player XUIDs
+      description: "A list of player XUIDs to remove from the global player database."
+      required: true
+      example: '["2535412345678901"]'
+      selector:
+        object: {}
+
+remove_permissions:
+  name: Remove Server Player Permissions
+  description: "Removes one or more players by XUID from the targeted server's permissions.json."
+  target:
+    entity:
+      domain: sensor
+      integration: bedrock_server_manager
+  fields:
+    xuids:
+      name: Player XUIDs
+      description: "A list of player XUIDs to remove from server permissions."
+      required: true
+      example: '["2535412345678901"]'
       selector:
         object: {}
 
@@ -461,6 +541,18 @@ enable_addon:
           options:
             - "behavior"
             - "resource"
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before applying addon changes and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 disable_addon:
   name: Disable Addon
@@ -487,6 +579,18 @@ disable_addon:
           options:
             - "behavior"
             - "resource"
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before applying addon changes and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 uninstall_addon:
   name: Uninstall Addon
@@ -513,6 +617,18 @@ uninstall_addon:
           options:
             - "behavior"
             - "resource"
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before applying addon changes and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 reorder_addons:
   name: Reorder Addons
@@ -539,6 +655,18 @@ reorder_addons:
       example: ["uuid1", "uuid2"]
       selector:
         object: {}
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before reordering addons and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 update_addon_subpack:
   name: Update Addon Subpack
@@ -572,6 +700,18 @@ update_addon_subpack:
       example: "subpack_folder_name"
       selector:
         text: {}
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before updating the subpack and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 get_plugin_settings:
   name: Get plugin settings
@@ -1141,6 +1281,12 @@ create_server_snapshot:
         object: {}
     encrypted:
       name: Encrypted
+      required: false
+      selector:
+        boolean: {}
+    stop_start_server:
+      name: Stop and restart server
+      description: Stop the server before creating the backup and restart it afterward.
       required: false
       selector:
         boolean: {}

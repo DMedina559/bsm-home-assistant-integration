@@ -45,4 +45,4 @@ repos:
           - types-requests
           - types-PyYAML
           - homeassistant==2026.11.2
-          - "bsm-api-client @ https://github.com/DMedina559/bsm-api-client/archive/960834f2e03c0ff3bec64fc96e9d1acb7e95e4b9.zip#subdirectory=packages/bsm-api-client"
+          - "bsm-api-client @ https://github.com/DMedina559/bsm-api-client/archive/1b8451b9058048c1d139bd7c531da162396e7e37.zip#subdirectory=packages/bsm-api-client"

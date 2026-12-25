@@ -12,6 +12,7 @@ from .const import (
     FIELD_BACKUP_FILE,
     FIELD_COMMAND,
     FIELD_CONFIRM_DELETE,
+    FIELD_CURRENT_XUID,
     FIELD_DIRECTORY,
     FIELD_EVENT_NAME,
     FIELD_EVENT_PAYLOAD,
@@ -36,7 +37,21 @@ from .const import (
     FIELD_SUBPACK_NAME,
     FIELD_UUIDS,
     FIELD_XUID,
+    FIELD_XUIDS,
 )
+
+_MAX_UINT64 = (1 << 64) - 1
+
+
+def _validate_xuid(value: Any) -> str:
+    """Validate an Xbox User ID as an unsigned 64-bit integer string."""
+    text = cv.string(value).strip()
+    if not text.isascii() or not text.isdigit() or int(text) > _MAX_UINT64:
+        raise vol.Invalid(
+            "XUID must be an unsigned 64-bit integer (0 to 18446744073709551615)."
+        )
+    return text
+
 
 # --- Service Schema Definitions ---
 TARGETING_SCHEMA_FIELDS: dict[Any, Any] = {
@@ -62,6 +77,7 @@ TRIGGER_BACKUP_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Optional("mode"): vol.In(["world", "selected", "full"]),
         vol.Optional("components"): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional("stop_start_server"): cv.boolean,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -128,7 +144,7 @@ SET_PERMISSIONS_SERVICE_SCHEMA = vol.Schema(
                 vol.Schema(
                     {
                         vol.Required("name"): cv.string,
-                        vol.Required("xuid"): cv.string,
+                        vol.Required("xuid"): _validate_xuid,
                         vol.Required("permission_level"): vol.In(
                             ["visitor", "member", "operator"]
                         ),
@@ -136,6 +152,12 @@ SET_PERMISSIONS_SERVICE_SCHEMA = vol.Schema(
                 )
             ],
         ),
+        **TARGETING_SCHEMA_FIELDS,
+    }
+)
+REMOVE_PERMISSIONS_SERVICE_SCHEMA = vol.Schema(
+    {
+        vol.Required(FIELD_XUIDS): vol.All(cv.ensure_list, [cv.string]),
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -153,9 +175,15 @@ INSTALL_WORLD_SERVICE_SCHEMA = vol.Schema(
         **TARGETING_SCHEMA_FIELDS,
     }
 )
+ADDON_LIFECYCLE_FIELDS: dict[Any, Any] = {
+    vol.Optional("stop_start_server"): cv.boolean,
+    vol.Optional("restart_only_on_success"): cv.boolean,
+}
+
 INSTALL_ADDON_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_FILENAME): cv.string,
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -164,6 +192,7 @@ ENABLE_ADDON_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_PACK_UUID): cv.string,
         vol.Required(FIELD_PACK_TYPE): vol.In(["behavior", "resource"]),
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -172,6 +201,7 @@ DISABLE_ADDON_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_PACK_UUID): cv.string,
         vol.Required(FIELD_PACK_TYPE): vol.In(["behavior", "resource"]),
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -180,6 +210,7 @@ UNINSTALL_ADDON_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_PACK_UUID): cv.string,
         vol.Required(FIELD_PACK_TYPE): vol.In(["behavior", "resource"]),
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -188,6 +219,7 @@ REORDER_ADDONS_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_PACK_TYPE): vol.In(["behavior", "resource"]),
         vol.Required(FIELD_UUIDS): vol.All(cv.ensure_list, [cv.string]),
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -197,6 +229,7 @@ UPDATE_ADDON_SUBPACK_SERVICE_SCHEMA = vol.Schema(
         vol.Required(FIELD_PACK_UUID): cv.string,
         vol.Required(FIELD_PACK_TYPE): vol.In(["behavior", "resource"]),
         vol.Required(FIELD_SUBPACK_NAME): cv.string,
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -212,8 +245,29 @@ ADD_GLOBAL_PLAYERS_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_PLAYERS): vol.All(
             cv.ensure_list,
-            [cv.matches_regex(r"^[a-zA-Z0-9_ .\-']{1,32}:[0-9]{16,19}$")],
+            [
+                vol.Schema(
+                    {
+                        vol.Required("name"): cv.string,
+                        vol.Required("xuid"): _validate_xuid,
+                    }
+                )
+            ],
         ),
+        **TARGETING_SCHEMA_FIELDS,
+    }
+)
+UPDATE_GLOBAL_PLAYER_SERVICE_SCHEMA = vol.Schema(
+    {
+        vol.Required(FIELD_CURRENT_XUID): cv.string,
+        vol.Required(FIELD_PLAYER_NAME): cv.string,
+        vol.Required(FIELD_XUID): _validate_xuid,
+        **TARGETING_SCHEMA_FIELDS,
+    }
+)
+REMOVE_GLOBAL_PLAYERS_SERVICE_SCHEMA = vol.Schema(
+    {
+        vol.Required(FIELD_XUIDS): vol.All(cv.ensure_list, [cv.string]),
         **TARGETING_SCHEMA_FIELDS,
     }
 )

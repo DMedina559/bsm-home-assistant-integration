@@ -487,6 +487,42 @@ class MinecraftBedrockCoordinator(BsmCoordinator):
         self._last_process_push = monotonic()
         self._publish_push(data)
 
+    @staticmethod
+    def _group_snapshots(snapshots: list) -> dict[str, list[str]]:
+        """Group portable backup snapshots by legacy component sensor keys."""
+        component_map = {
+            "world": "world_backups",
+            "allowlist.json": "allowlist_backups",
+            "permissions.json": "permissions_backups",
+            "server.properties": "properties_backups",
+        }
+        grouped: dict[str, list[str]] = {
+            "world_backups": [],
+            "allowlist_backups": [],
+            "permissions_backups": [],
+            "properties_backups": [],
+        }
+        for item in snapshots:
+            if not isinstance(item, dict):
+                continue
+            label = str(item.get("filename") or item.get("backup_id") or "")
+            if not label:
+                continue
+            manifest = item.get("manifest")
+            raw_components = (
+                manifest.get("components") if isinstance(manifest, dict) else None
+            )
+            components = raw_components if isinstance(raw_components, list) else []
+            matched = False
+            for comp in components:
+                target_key = component_map.get(str(comp))
+                if target_key is not None:
+                    grouped[target_key].append(label)
+                    matched = True
+            if not matched:
+                grouped["world_backups"].append(label)
+        return grouped
+
     async def _async_update_data(self) -> dict:
         servers, content, name = self.api.servers, self.api.content, self.server_name
         methods = {
@@ -526,16 +562,39 @@ class MinecraftBedrockCoordinator(BsmCoordinator):
             "server_addons": "addons",
             "server_bans": "bans",
         }
-        for kind in ("world", "allowlist", "permissions", "properties"):
-            key = f"{kind}_backups"
-            if (
-                requested is None
-                or key in requested
-                or key in self.unavailable_resources
-            ):
-                calls[key] = content.async_list_server_backups(name, kind)
-            fields[key] = "backups"
-        return await self._fetch(calls, fields, critical="process_info")
+        legacy_list_backups = getattr(content, "async_list_server_backups", None)
+        backup_keys = (
+            "world_backups",
+            "allowlist_backups",
+            "permissions_backups",
+            "properties_backups",
+        )
+        if callable(legacy_list_backups):
+            for kind in ("world", "allowlist", "permissions", "properties"):
+                key = f"{kind}_backups"
+                if (
+                    requested is None
+                    or key in requested
+                    or key in self.unavailable_resources
+                ):
+                    calls[key] = legacy_list_backups(name, kind)
+                fields[key] = "backups"
+            return await self._fetch(calls, fields, critical="process_info")
+
+        want_backups = (
+            requested is None
+            or any(key in requested for key in backup_keys)
+            or any(key in self.unavailable_resources for key in backup_keys)
+        )
+        backups_service = getattr(self.api, "backups", None)
+        if want_backups and backups_service is not None:
+            calls["_snapshots"] = backups_service.async_list(name)
+            fields["_snapshots"] = "backups"
+        data = await self._fetch(calls, fields, critical="process_info")
+        snapshots = data.pop("_snapshots", None)
+        if isinstance(snapshots, list):
+            data.update(self._group_snapshots(snapshots))
+        return data
 
 
 class ManagerDataCoordinator(BsmCoordinator):

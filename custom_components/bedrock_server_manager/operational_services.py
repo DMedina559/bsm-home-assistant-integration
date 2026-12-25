@@ -177,6 +177,7 @@ ACTIONS.update(
                 vol.Optional("mode"): vol.In(["world", "selected", "full"]),
                 vol.Optional("components"): [cv.string],
                 vol.Optional("encrypted"): cv.boolean,
+                vol.Optional("stop_start_server"): cv.boolean,
             },
             server=True,
             mutation=True,

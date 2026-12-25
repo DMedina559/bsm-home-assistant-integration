@@ -1,4 +1,5 @@
 import { BsmCard, html, register } from "./base.js";
+import { isValidXuid } from "./model.js";
 class BansCard extends BsmCard {
   static key = "server_bans_count";
   static title = "Server bans";
@@ -65,8 +66,8 @@ class BansCard extends BsmCard {
           ${this.input("Player name", this.player, (v) => (this.player = v))}${this.input("XUID", this.xuid, (v) => (this.xuid = v))}${this.input("Reason", this.reason, (v) => (this.reason = v))}
         </div>
         <button
-          ?disabled=${this.busy || !this.available || this.actionDenied("add_server_ban") || !this.player.trim() || !/^\d{16,19}$/.test(this.xuid)}
-          @click=${() => this.action("add_server_ban", { player_name: this.player.trim(), xuid: this.xuid, reason: this.reason }, "Ban saved.", { confirm: `Ban ${this.player}?` })}
+          ?disabled=${this.busy || !this.available || this.actionDenied("add_server_ban") || !this.player.trim() || !isValidXuid(this.xuid)}
+          @click=${() => this.action("add_server_ban", { player_name: this.player.trim(), xuid: this.xuid.trim(), reason: this.reason }, "Ban saved.", { confirm: `Ban ${this.player.trim()}?` })}
         >
           Ban player
         </button>`,

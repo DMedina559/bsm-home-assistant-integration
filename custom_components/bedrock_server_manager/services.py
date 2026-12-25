@@ -15,7 +15,7 @@ from bsm_api_client import (
     InvalidInputError,
 )
 from bsm_api_client.models import (
-    AddonActionPayload,
+    AddonBatchActionPayload,
     AddonReorderPayload,
     AddonSubpackPayload,
     InstallServerPayload,
@@ -38,6 +38,7 @@ from .const import (
     FIELD_BACKUP_FILE,
     FIELD_COMMAND,
     FIELD_CONFIRM_DELETE,
+    FIELD_CURRENT_XUID,
     FIELD_DIRECTORY,
     FIELD_EVENT_NAME,
     FIELD_EVENT_PAYLOAD,
@@ -62,6 +63,7 @@ from .const import (
     FIELD_SUBPACK_NAME,
     FIELD_UUIDS,
     FIELD_XUID,
+    FIELD_XUIDS,
     SERVICE_ADD_GLOBAL_PLAYERS,
     SERVICE_ADD_SERVER_BAN,
     SERVICE_ADD_TO_ALLOWLIST,
@@ -75,6 +77,8 @@ from .const import (
     SERVICE_PRUNE_DOWNLOADS,
     SERVICE_RELOAD_GLOBAL_SETTINGS,
     SERVICE_REMOVE_FROM_ALLOWLIST,
+    SERVICE_REMOVE_GLOBAL_PLAYERS,
+    SERVICE_REMOVE_PERMISSIONS,
     SERVICE_REMOVE_SERVER_BAN,
     SERVICE_REORDER_ADDONS,
     SERVICE_RESET_WORLD,
@@ -89,6 +93,7 @@ from .const import (
     SERVICE_TRIGGER_PLUGIN_EVENT,
     SERVICE_UNINSTALL_ADDON,
     SERVICE_UPDATE_ADDON_SUBPACK,
+    SERVICE_UPDATE_GLOBAL_PLAYER,
     SERVICE_UPDATE_PROPERTIES,
 )
 from .content_actions import (
@@ -103,10 +108,12 @@ from .data_services import register_data_services, unregister_data_services
 from .manager_actions import (
     _async_handle_add_global_players,
     _async_handle_reload_global_settings,
+    _async_handle_remove_global_players,
     _async_handle_scan_players,
     _async_handle_set_global_setting,
     _async_handle_set_plugin_enabled,
     _async_handle_trigger_plugin_event,
+    _async_handle_update_global_player,
 )
 from .reconcile import SERVER_RESOURCES, refresh_after_action
 from .responses import action_error, action_response
@@ -115,6 +122,7 @@ from .server_actions import (
     _async_handle_add_to_allowlist,
     _async_handle_configure_os_service,
     _async_handle_remove_from_allowlist,
+    _async_handle_remove_permissions,
     _async_handle_remove_server_ban,
     _async_handle_restore_latest_all,
     _async_handle_send_command,
@@ -135,6 +143,8 @@ from .service_schemas import (
     PRUNE_DOWNLOADS_SERVICE_SCHEMA,
     RELOAD_GLOBAL_SETTINGS_SERVICE_SCHEMA,
     REMOVE_FROM_ALLOWLIST_SERVICE_SCHEMA,
+    REMOVE_GLOBAL_PLAYERS_SERVICE_SCHEMA,
+    REMOVE_PERMISSIONS_SERVICE_SCHEMA,
     REMOVE_SERVER_BAN_SERVICE_SCHEMA,
     REORDER_ADDONS_SERVICE_SCHEMA,
     RESTORE_BACKUP_SERVICE_SCHEMA,
@@ -149,6 +159,7 @@ from .service_schemas import (
     TRIGGER_PLUGIN_EVENT_SERVICE_SCHEMA,
     UNINSTALL_ADDON_SERVICE_SCHEMA,
     UPDATE_ADDON_SUBPACK_SERVICE_SCHEMA,
+    UPDATE_GLOBAL_PLAYER_SERVICE_SCHEMA,
     UPDATE_PROPERTIES_SERVICE_SCHEMA,
 )
 from .targets import resolve_manager_targets, resolve_server_targets
@@ -611,6 +622,7 @@ async def async_handle_trigger_backup_service(
         _async_handle_trigger_backup,
         service.data.get("mode"),
         service.data.get("components"),
+        service.data.get("stop_start_server"),
     )
 
 
@@ -1007,11 +1019,31 @@ async def async_handle_install_world_service(service: ServiceCall, hass: HomeAss
     )
 
 
+def _addon_lifecycle_kwargs(
+    stop_start_server: bool | None,
+    restart_only_on_success: bool | None,
+) -> dict[str, object]:
+    kwargs: dict[str, object] = {}
+    if stop_start_server is not None:
+        kwargs["stop_start_server"] = stop_start_server
+    if restart_only_on_success is not None:
+        kwargs["restart_only_on_success"] = restart_only_on_success
+    return kwargs
+
+
 async def _async_handle_enable_addon(
-    api: BedrockServerManagerApi, server: str, pack_uuid: str, pack_type: str
+    api: BedrockServerManagerApi,
+    server: str,
+    pack_uuid: str,
+    pack_type: str,
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
-    payload = AddonActionPayload.model_validate(
-        {"pack_uuid": pack_uuid, "pack_type": pack_type}
+    payload = AddonBatchActionPayload.model_validate(
+        {
+            "addons": [{"pack_uuid": pack_uuid, "pack_type": pack_type}],
+            **_addon_lifecycle_kwargs(stop_start_server, restart_only_on_success),
+        }
     )
     return await _base_api_call_handler(
         api.content.async_enable_server_addon(server, payload), "Enable addon", server
@@ -1019,10 +1051,18 @@ async def _async_handle_enable_addon(
 
 
 async def _async_handle_disable_addon(
-    api: BedrockServerManagerApi, server: str, pack_uuid: str, pack_type: str
+    api: BedrockServerManagerApi,
+    server: str,
+    pack_uuid: str,
+    pack_type: str,
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
-    payload = AddonActionPayload.model_validate(
-        {"pack_uuid": pack_uuid, "pack_type": pack_type}
+    payload = AddonBatchActionPayload.model_validate(
+        {
+            "addons": [{"pack_uuid": pack_uuid, "pack_type": pack_type}],
+            **_addon_lifecycle_kwargs(stop_start_server, restart_only_on_success),
+        }
     )
     return await _base_api_call_handler(
         api.content.async_disable_server_addon(server, payload), "Disable addon", server
@@ -1030,10 +1070,18 @@ async def _async_handle_disable_addon(
 
 
 async def _async_handle_uninstall_addon(
-    api: BedrockServerManagerApi, server: str, pack_uuid: str, pack_type: str
+    api: BedrockServerManagerApi,
+    server: str,
+    pack_uuid: str,
+    pack_type: str,
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
-    payload = AddonActionPayload.model_validate(
-        {"pack_uuid": pack_uuid, "pack_type": pack_type}
+    payload = AddonBatchActionPayload.model_validate(
+        {
+            "addons": [{"pack_uuid": pack_uuid, "pack_type": pack_type}],
+            **_addon_lifecycle_kwargs(stop_start_server, restart_only_on_success),
+        }
     )
     return await _base_api_call_handler(
         api.content.async_uninstall_server_addon(server, payload),
@@ -1043,10 +1091,19 @@ async def _async_handle_uninstall_addon(
 
 
 async def _async_handle_reorder_addons(
-    api: BedrockServerManagerApi, server: str, pack_type: str, uuids: list[str]
+    api: BedrockServerManagerApi,
+    server: str,
+    pack_type: str,
+    uuids: list[str],
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
     payload = AddonReorderPayload.model_validate(
-        {"pack_type": pack_type, "uuids": uuids}
+        {
+            "pack_type": pack_type,
+            "uuids": uuids,
+            **_addon_lifecycle_kwargs(stop_start_server, restart_only_on_success),
+        }
     )
     return await _base_api_call_handler(
         api.content.async_reorder_server_addon(server, payload),
@@ -1061,9 +1118,16 @@ async def _async_handle_update_addon_subpack(
     pack_uuid: str,
     pack_type: str,
     subpack_name: str,
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
     payload = AddonSubpackPayload.model_validate(
-        {"pack_uuid": pack_uuid, "pack_type": pack_type, "subpack_name": subpack_name}
+        {
+            "pack_uuid": pack_uuid,
+            "pack_type": pack_type,
+            "subpack_name": subpack_name,
+            **_addon_lifecycle_kwargs(stop_start_server, restart_only_on_success),
+        }
     )
     return await _base_api_call_handler(
         api.content.async_update_server_addon_subpack(server, payload),
@@ -1079,6 +1143,8 @@ async def async_handle_enable_addon_service(service: ServiceCall, hass: HomeAssi
         _async_handle_enable_addon,
         service.data[FIELD_PACK_UUID],
         service.data[FIELD_PACK_TYPE],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
@@ -1089,6 +1155,8 @@ async def async_handle_disable_addon_service(service: ServiceCall, hass: HomeAss
         _async_handle_disable_addon,
         service.data[FIELD_PACK_UUID],
         service.data[FIELD_PACK_TYPE],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
@@ -1101,6 +1169,8 @@ async def async_handle_uninstall_addon_service(
         _async_handle_uninstall_addon,
         service.data[FIELD_PACK_UUID],
         service.data[FIELD_PACK_TYPE],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
@@ -1113,6 +1183,8 @@ async def async_handle_reorder_addons_service(
         _async_handle_reorder_addons,
         service.data[FIELD_PACK_TYPE],
         service.data[FIELD_UUIDS],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
@@ -1126,12 +1198,19 @@ async def async_handle_update_addon_subpack_service(
         service.data[FIELD_PACK_UUID],
         service.data[FIELD_PACK_TYPE],
         service.data[FIELD_SUBPACK_NAME],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
 async def async_handle_install_addon_service(service: ServiceCall, hass: HomeAssistant):
     return await _execute_targeted_service(
-        service, hass, _async_handle_install_addon, service.data[FIELD_FILENAME]
+        service,
+        hass,
+        _async_handle_install_addon,
+        service.data[FIELD_FILENAME],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
@@ -1152,6 +1231,35 @@ async def async_handle_add_global_players_service(
 ):
     return await _execute_manager_targeted_service(
         service, hass, _async_handle_add_global_players, service.data[FIELD_PLAYERS]
+    )
+
+
+async def async_handle_update_global_player_service(
+    service: ServiceCall, hass: HomeAssistant
+):
+    return await _execute_manager_targeted_service(
+        service,
+        hass,
+        _async_handle_update_global_player,
+        service.data[FIELD_CURRENT_XUID],
+        service.data[FIELD_PLAYER_NAME],
+        service.data[FIELD_XUID],
+    )
+
+
+async def async_handle_remove_global_players_service(
+    service: ServiceCall, hass: HomeAssistant
+):
+    return await _execute_manager_targeted_service(
+        service, hass, _async_handle_remove_global_players, service.data[FIELD_XUIDS]
+    )
+
+
+async def async_handle_remove_permissions_service(
+    service: ServiceCall, hass: HomeAssistant
+):
+    return await _execute_targeted_service(
+        service, hass, _async_handle_remove_permissions, service.data[FIELD_XUIDS]
     )
 
 
@@ -1280,6 +1388,18 @@ async def async_register_services(hass: HomeAssistant) -> None:
             async_handle_add_global_players_service,
             ADD_GLOBAL_PLAYERS_SERVICE_SCHEMA,
         ),
+        SERVICE_UPDATE_GLOBAL_PLAYER: (
+            async_handle_update_global_player_service,
+            UPDATE_GLOBAL_PLAYER_SERVICE_SCHEMA,
+        ),
+        SERVICE_REMOVE_GLOBAL_PLAYERS: (
+            async_handle_remove_global_players_service,
+            REMOVE_GLOBAL_PLAYERS_SERVICE_SCHEMA,
+        ),
+        SERVICE_REMOVE_PERMISSIONS: (
+            async_handle_remove_permissions_service,
+            REMOVE_PERMISSIONS_SERVICE_SCHEMA,
+        ),
         SERVICE_SET_PLUGIN_ENABLED: (
             async_handle_set_plugin_enabled_service,
             SET_PLUGIN_ENABLED_SERVICE_SCHEMA,
@@ -1401,6 +1521,7 @@ async def async_remove_services(hass: HomeAssistant) -> None:
             SERVICE_ADD_SERVER_BAN,
             SERVICE_REMOVE_SERVER_BAN,
             SERVICE_SET_PERMISSIONS,
+            SERVICE_REMOVE_PERMISSIONS,
             SERVICE_UPDATE_PROPERTIES,
             SERVICE_INSTALL_WORLD,
             SERVICE_ENABLE_ADDON,
@@ -1411,6 +1532,8 @@ async def async_remove_services(hass: HomeAssistant) -> None:
             SERVICE_INSTALL_ADDON,
             SERVICE_CONFIGURE_OS_SERVICE,
             SERVICE_ADD_GLOBAL_PLAYERS,
+            SERVICE_UPDATE_GLOBAL_PLAYER,
+            SERVICE_REMOVE_GLOBAL_PLAYERS,
             SERVICE_SET_PLUGIN_ENABLED,
             SERVICE_TRIGGER_PLUGIN_EVENT,
             SERVICE_SET_GLOBAL_SETTING,

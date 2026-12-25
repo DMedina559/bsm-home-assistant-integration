@@ -5,11 +5,12 @@ from typing import Optional
 
 from bsm_api_client import BedrockServerManagerApi
 from bsm_api_client.models import (
+    AddonInstallPayload,
     FileNamePayload,
     PruneDownloadsPayload,
-    RestoreActionPayload,
     SnapshotCreatePayload,
 )
+from homeassistant.exceptions import HomeAssistantError
 
 from .action_common import _base_api_call_handler
 
@@ -30,8 +31,12 @@ async def _async_handle_trigger_backup(
     server: str,
     mode: str | None,
     components: list[str] | None,
+    stop_start_server: bool | None = None,
 ):
-    payload = SnapshotCreatePayload(mode=mode, components=components)
+    payload_kwargs: dict[str, object] = {"mode": mode, "components": components}
+    if stop_start_server is not None:
+        payload_kwargs["stop_start_server"] = stop_start_server
+    payload = SnapshotCreatePayload(**payload_kwargs)
     return await _base_api_call_handler(
         api.content.async_trigger_server_backup(server, payload),
         "Trigger backup",
@@ -42,11 +47,9 @@ async def _async_handle_trigger_backup(
 async def _async_handle_restore_backup(
     api: BedrockServerManagerApi, server: str, restore_type: str, backup_file: str
 ):
-    payload = RestoreActionPayload(restore_type=restore_type, backup_file=backup_file)
-    return await _base_api_call_handler(
-        api.content.async_restore_server_backup(server, payload),
-        "Restore backup",
-        server,
+    raise HomeAssistantError(
+        "restore_backup is no longer supported by this BSM backend. "
+        "Use plan_snapshot_restore and restore_server_snapshot instead."
     )
 
 
@@ -60,9 +63,18 @@ async def _async_handle_install_world(
 
 
 async def _async_handle_install_addon(
-    api: BedrockServerManagerApi, server: str, filename: str
+    api: BedrockServerManagerApi,
+    server: str,
+    filename: str,
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
-    payload = FileNamePayload(filename=filename)
+    payload_kwargs: dict[str, object] = {"files": [filename]}
+    if stop_start_server is not None:
+        payload_kwargs["stop_start_server"] = stop_start_server
+    if restart_only_on_success is not None:
+        payload_kwargs["restart_only_on_success"] = restart_only_on_success
+    payload = AddonInstallPayload.model_validate(payload_kwargs)
     return await _base_api_call_handler(
         api.content.async_install_server_addon(server, payload), "Install addon", server
     )
