@@ -108,6 +108,8 @@ jobs:
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ steps.auth.outputs.token }}
+          author: ${{ steps.auth.outputs.author }}
+          committer: ${{ steps.auth.outputs.committer }}
           base: dev
           branch: chore/sync-bsm-api-client
           delete-branch: true
