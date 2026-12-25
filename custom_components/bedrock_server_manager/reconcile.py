@@ -4,6 +4,7 @@ SERVER_RESOURCES = {
     "send_command": {"summary"},
     "update_properties": {"properties", "summary"},
     "set_permissions": {"server_permissions"},
+    "remove_permissions": {"server_permissions"},
     "add_to_allowlist": {"allowlist"},
     "remove_from_allowlist": {"allowlist"},
     "add_server_ban": {"server_bans"},

@@ -5,11 +5,12 @@ from typing import Optional
 
 from bsm_api_client import BedrockServerManagerApi
 from bsm_api_client.models import (
+    AddonInstallPayload,
     FileNamePayload,
     PruneDownloadsPayload,
-    RestoreActionPayload,
     SnapshotCreatePayload,
 )
+from homeassistant.exceptions import HomeAssistantError
 
 from .action_common import _base_api_call_handler
 
@@ -42,11 +43,9 @@ async def _async_handle_trigger_backup(
 async def _async_handle_restore_backup(
     api: BedrockServerManagerApi, server: str, restore_type: str, backup_file: str
 ):
-    payload = RestoreActionPayload(restore_type=restore_type, backup_file=backup_file)
-    return await _base_api_call_handler(
-        api.content.async_restore_server_backup(server, payload),
-        "Restore backup",
-        server,
+    raise HomeAssistantError(
+        "restore_backup is no longer supported by this BSM backend. "
+        "Use plan_snapshot_restore and restore_server_snapshot instead."
     )
 
 
@@ -62,7 +61,7 @@ async def _async_handle_install_world(
 async def _async_handle_install_addon(
     api: BedrockServerManagerApi, server: str, filename: str
 ):
-    payload = FileNamePayload(filename=filename)
+    payload = AddonInstallPayload(files=[filename])
     return await _base_api_call_handler(
         api.content.async_install_server_addon(server, payload), "Install addon", server
     )

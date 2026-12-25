@@ -363,8 +363,15 @@ async def test_committed_api_error_preserves_details_and_refreshes():
         (
             "add",
             "/api/server/test/allowlist/add",
-            {"players": ["Alex"], "ignoresPlayerLimit": False},
-            {"status": "success", "message": "Added", "added_count": 1},
+            {"players": [{"name": "Alex", "ignoresPlayerLimit": False, "xuid": None}]},
+            {
+                "status": "success",
+                "server_name": "test",
+                "message": "Added",
+                "applied": ["Alex"],
+                "skipped": [],
+                "failed": {},
+            },
         ),
         (
             "remove",
@@ -372,8 +379,58 @@ async def test_committed_api_error_preserves_details_and_refreshes():
             {"players": ["Alex"]},
             {
                 "status": "success",
+                "server_name": "test",
                 "message": "Removed",
-                "details": {"removed": ["Alex"], "not_found": []},
+                "applied": ["Alex"],
+                "skipped": [],
+                "failed": {},
+            },
+        ),
+        (
+            "remove_permissions",
+            "/api/server/test/permissions/remove",
+            {"players": ["2535412345678901"]},
+            {
+                "status": "success",
+                "server_name": "test",
+                "message": "Removed",
+                "applied": ["2535412345678901"],
+                "skipped": [],
+                "failed": {},
+            },
+        ),
+        (
+            "add_global_players",
+            "/api/players/add",
+            {"players": [{"name": "Steve", "xuid": "2535412345678901"}]},
+            {
+                "status": "success",
+                "message": "Saved/updated 1 player(s).",
+                "applied": ["2535412345678901"],
+                "skipped": [],
+                "failed": {},
+            },
+        ),
+        (
+            "update_global_player",
+            "/api/players/2535412345678901",
+            {"name": "SteveRenamed", "xuid": "2535498765432109"},
+            {
+                "status": "success",
+                "message": "Updated player",
+                "player": {"name": "SteveRenamed", "xuid": "2535498765432109"},
+            },
+        ),
+        (
+            "remove_global_players",
+            "/api/players/remove",
+            {"players": ["2535412345678901"]},
+            {
+                "status": "success",
+                "message": "Removed 1 player(s).",
+                "applied": ["2535412345678901"],
+                "skipped": [],
+                "failed": {},
             },
         ),
     ],
@@ -387,9 +444,15 @@ async def test_server_actions_preserve_generated_http_contract(
     from bsm_api_client import BedrockServerManagerApi
 
     from custom_components.bedrock_server_manager.coordinator import json_data
+    from custom_components.bedrock_server_manager.manager_actions import (
+        _async_handle_add_global_players,
+        _async_handle_remove_global_players,
+        _async_handle_update_global_player,
+    )
     from custom_components.bedrock_server_manager.server_actions import (
         _async_handle_add_to_allowlist,
         _async_handle_remove_from_allowlist,
+        _async_handle_remove_permissions,
         _async_handle_send_command,
     )
 
@@ -412,9 +475,31 @@ async def test_server_actions_preserve_generated_http_contract(
                 result = await _async_handle_add_to_allowlist(
                     client, "test", ["Alex"], False
                 )
-            else:
+            elif action == "remove":
                 result = await _async_handle_remove_from_allowlist(
                     client, "test", ["Alex"]
+                )
+            elif action == "remove_permissions":
+                result = await _async_handle_remove_permissions(
+                    client, "test", ["2535412345678901"]
+                )
+            elif action == "add_global_players":
+                result = await _async_handle_add_global_players(
+                    client,
+                    [{"name": "Steve", "xuid": "2535412345678901"}],
+                    "mgr",
+                )
+            elif action == "update_global_player":
+                result = await _async_handle_update_global_player(
+                    client,
+                    "2535412345678901",
+                    "SteveRenamed",
+                    "2535498765432109",
+                    "mgr",
+                )
+            else:
+                result = await _async_handle_remove_global_players(
+                    client, ["2535412345678901"], "mgr"
                 )
     assert json_data(result) == response
 
