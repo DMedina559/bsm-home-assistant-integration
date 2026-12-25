@@ -77,6 +77,7 @@ TRIGGER_BACKUP_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Optional("mode"): vol.In(["world", "selected", "full"]),
         vol.Optional("components"): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional("stop_start_server"): cv.boolean,
         **TARGETING_SCHEMA_FIELDS,
     }
 )

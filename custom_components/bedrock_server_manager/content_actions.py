@@ -31,8 +31,12 @@ async def _async_handle_trigger_backup(
     server: str,
     mode: str | None,
     components: list[str] | None,
+    stop_start_server: bool | None = None,
 ):
-    payload = SnapshotCreatePayload(mode=mode, components=components)
+    payload_kwargs: dict[str, object] = {"mode": mode, "components": components}
+    if stop_start_server is not None:
+        payload_kwargs["stop_start_server"] = stop_start_server
+    payload = SnapshotCreatePayload(**payload_kwargs)
     return await _base_api_call_handler(
         api.content.async_trigger_server_backup(server, payload),
         "Trigger backup",

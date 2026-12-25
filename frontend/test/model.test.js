@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { copy, Draft } from "../src/model.js";
+import { copy, Draft, isValidXuid } from "../src/model.js";
+
+test("isValidXuid validates unsigned 64-bit integer strings", () => {
+  assert.equal(isValidXuid("0"), true);
+  assert.equal(isValidXuid("2535412345678901"), true);
+  assert.equal(isValidXuid(" 18446744073709551615 "), true);
+  assert.equal(isValidXuid("18446744073709551616"), false);
+  assert.equal(isValidXuid("-1"), false);
+  assert.equal(isValidXuid("abc123"), false);
+  assert.equal(isValidXuid(""), false);
+});
 
 test("HTTP browsers without structuredClone can construct and edit card drafts", () => {
   const nativeClone = globalThis.structuredClone;

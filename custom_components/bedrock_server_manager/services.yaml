@@ -141,6 +141,12 @@ trigger_backup:
       required: false
       selector:
         object: {}
+    stop_start_server:
+      name: Stop and Restart Server
+      description: Stop the server before creating the backup and restart it afterward.
+      required: false
+      selector:
+        boolean: {}
 
 restore_backup:
   name: Restore Server Backup

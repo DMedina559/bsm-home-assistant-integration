@@ -17,7 +17,7 @@ class MonitorCard extends BsmCard {
           ${["status", "online_players_count", "cpu_percent", "memory_mb", "uptime_seconds"].map((key) => this.metric(this.stateFor(key)))}
         </div>
         <div class="actions">
-          ${run ? html`<button ?disabled=${this.busy || unavailable(this.hass.states[run])} @click=${() => this.nativeAction("switch", this.hass.states[run].state === "on" ? "turn_off" : "turn_on", run)}>${this.hass.states[run].state === "on" ? "Stop" : "Start"}</button>` : ""}${this.button("Update server", "update_server", {}, { message: "Update request accepted." })}${this.button("Restart", "restart_server", {}, { message: "Restart requested.", confirm: "Restart this server and disconnect its players?" })}${this.button("Backup", "trigger_backup", { mode: "full" }, { message: "Request accepted." })}
+          ${run ? html`<button ?disabled=${this.busy || unavailable(this.hass.states[run])} @click=${() => this.nativeAction("switch", this.hass.states[run].state === "on" ? "turn_off" : "turn_on", run)}>${this.hass.states[run].state === "on" ? "Stop" : "Start"}</button>` : ""}${this.button("Update server", "update_server", {}, { message: "Update request accepted." })}${this.button("Restart", "restart_server", {}, { message: "Restart requested.", confirm: "Restart this server and disconnect its players?" })}${this.button("Backup", "trigger_backup", {}, { message: "Request accepted." })}
         </div>
         ${this.entityControl("target_version")}${this.entityControl("autostart")}${this.entityControl("autoupdate")}${this.history(["cpu_percent", "memory_mb", "online_players_count"])}`,
     );

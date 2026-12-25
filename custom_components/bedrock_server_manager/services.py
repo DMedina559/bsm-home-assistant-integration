@@ -623,6 +623,7 @@ async def async_handle_trigger_backup_service(
         _async_handle_trigger_backup,
         service.data.get("mode"),
         service.data.get("components"),
+        service.data.get("stop_start_server"),
     )
 
 

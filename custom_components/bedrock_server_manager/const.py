@@ -254,6 +254,7 @@ JS_MODULES.extend(
             ("bsm-tasks-card.js", "BSM Tasks Card"),
             ("bsm-settings-card.js", "BSM Settings Card"),
             ("bsm-bans-card.js", "BSM Bans Card"),
+            ("bsm-players-card.js", "BSM Global Players Card"),
             ("bsm-api-card.js", "BSM API Operations Card"),
             ("bsm-monitor-card.js", "BSM Server Monitor Card"),
             ("bsm-health-card.js", "BSM Health and Metrics Card"),

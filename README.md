@@ -119,6 +119,7 @@ The card picker includes:
 | `custom:bsm-tasks-card` | Active and completed tasks, structured results, errors and raw response |
 | `custom:bsm-settings-card` | Grouped application or server settings with typed values |
 | `custom:bsm-bans-card` | Manage server bans and select known players |
+| `custom:bsm-players-card` | View, add, edit, remove and scan global players |
 | `custom:bsm-api-card` | Discover and call core/plugin API operations using SDK validation |
 | `custom:bsm-fleet-card` | Compact server overview; click a server to open native entity details |
 | `custom:bsm-monitor-card` | Server controls, target version, settings, metrics and native history graphs |

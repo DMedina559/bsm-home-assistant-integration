@@ -1,4 +1,5 @@
 import { BsmCard, html, register } from "./base.js";
+import { isValidXuid } from "./model.js";
 class PermissionsCard extends BsmCard {
   static title = "Server permissions";
   static key = "server_permissions_count";
@@ -38,15 +39,7 @@ class PermissionsCard extends BsmCard {
   }
   add() {
     const trimmedXuid = (this.xuid || "").trim();
-    let validXuid = /^\d{1,20}$/.test(trimmedXuid);
-    if (validXuid) {
-      try {
-        validXuid = BigInt(trimmedXuid) <= 18446744073709551615n;
-      } catch {
-        validXuid = false;
-      }
-    }
-    if (!this.playerName.trim() || !validXuid) {
+    if (!this.playerName.trim() || !isValidXuid(trimmedXuid)) {
       this.error =
         "Enter a player name and a valid unsigned 64-bit integer XUID.";
       return;
