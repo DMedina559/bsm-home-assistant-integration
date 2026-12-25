@@ -11,6 +11,7 @@ class RestoreCard extends InspectorCard {
     backups: { state: true },
     backupId: { state: true },
     mode: { state: true },
+    stopStartServer: { state: true },
     components: { state: true },
     choices: { state: true },
     manifest: { state: true },
@@ -27,6 +28,7 @@ class RestoreCard extends InspectorCard {
     this.backups = null;
     this.backupId = "";
     this.mode = "default";
+    this.stopStartServer = false;
     this.components = [];
     this.choices = [];
     this.manifest = null;
@@ -154,9 +156,34 @@ class RestoreCard extends InspectorCard {
           (v) => (this.mode = v),
         )}
         ${this.mode === "selected" ? this.selectionFields(this.choices, this.components, (v) => (this.components = v)) : ""}
+        <label class="row">
+          <input
+            style="width:auto"
+            type="checkbox"
+            .checked=${this.stopStartServer}
+            ?disabled=${disabled}
+            @change=${(e) => (this.stopStartServer = e.target.checked)}
+          />
+          Stop server before backup and restart after
+        </label>
         <button
           ?disabled=${disabled || (this.mode === "selected" && !this.components.length)}
-          @click=${() => this.action("create_server_snapshot", this.mode === "default" ? {} : { mode: this.mode, ...(this.mode === "selected" ? { components: this.components } : {}) }, "Backup requested.")}
+          @click=${() =>
+            this.action(
+              "create_server_snapshot",
+              {
+                ...(this.mode === "default"
+                  ? {}
+                  : {
+                      mode: this.mode,
+                      ...(this.mode === "selected"
+                        ? { components: this.components }
+                        : {}),
+                    }),
+                ...(this.stopStartServer ? { stop_start_server: true } : {}),
+              },
+              "Backup requested.",
+            )}
         >
           Create backup
         </button>

@@ -24,7 +24,7 @@ import{a as l,d as f,e as h,h as n,k as g,l as _}from"./shared-C27S2ORL.js";var 
           Restart</button
         ><button
           ?disabled=${a}
-          @click=${()=>{this.control(t,"trigger_backup",{backup_type:"all"})}}
+          @click=${()=>{this.control(t,"trigger_backup",{mode:"full"})}}
         >
           Backup</button
         ><button @click=${()=>this.moreInfo(t)}>Details</button>${["level_name","server_permissions_count","allowlist_count"].map(i=>{let o=h(this.hass,t,i);return o?n`<button @click=${()=>this.moreInfo(o)}>

@@ -239,7 +239,7 @@ class OverviewCard extends BsmCard {
         ><button
           ?disabled=${blocked}
           @click=${() => {
-            this.control(id, "trigger_backup", { backup_type: "all" });
+            this.control(id, "trigger_backup", { mode: "full" });
           }}
         >
           Backup</button
