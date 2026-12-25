@@ -5,15 +5,7 @@ test = [
     "pytest>=9.2.0,<10",
     "pytest-asyncio>=1.5.0,<2",
 ]
-lint = [
-    "black==26.12.0",
-    "isort==9.0.2",
-    "flake8==7.5.0",
-    "mypy==2.5.0",
-    "Flake8-pyproject==1.2.4",
-    "types-requests",
-    "types-PyYAML",
-]
+lint = ["pre-commit>=4,<5"]
 dev = [{ include-group = "test" }, { include-group = "lint" }]
 
 [tool.black]

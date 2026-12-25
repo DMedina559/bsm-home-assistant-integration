@@ -26,14 +26,12 @@ jobs:
           python-version: '3.14'
           cache: pip
           cache-dependency-path: pyproject.toml
-      - name: Install dependencies
-        run: python -m pip install --group dev
+      - name: Install pre-commit
+        run: python -m pip install --group lint
       - name: Lint and type checks
-        run: |
-          python -m black --check --workers 1 custom_components tests
-          python -m isort --check-only custom_components tests
-          python -m flake8 --jobs 1 custom_components tests
-          python -m mypy custom_components/bedrock_server_manager
+        env:
+          SKIP: frontend-prettier
+        run: pre-commit run --all-files
 
   frontend-lint:
     runs-on: ubuntu-latest
@@ -46,7 +44,14 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install dependencies
-        run: npm ci
+        run: |
+          python -m pip install --group lint
+          npm ci
       - name: Format check
-        run: npm run format:check
+        run: pre-commit run frontend-prettier --all-files

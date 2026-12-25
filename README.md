@@ -274,11 +274,10 @@ Use Python 3.14 with pip 25.1 or newer. The `dev` dependency group in `pyproject
 
 ```sh
 python -m pip install --group dev
+npm ci
+pre-commit install
+pre-commit run --all-files
 python -m pytest tests
-python -m mypy custom_components/bedrock_server_manager
-python -m black --check --workers 1 custom_components tests
-python -m isort --check-only custom_components tests
-python -m flake8 --jobs 1 custom_components tests
 ```
 
 ### Frontend development

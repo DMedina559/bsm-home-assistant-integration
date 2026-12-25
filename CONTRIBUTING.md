@@ -4,7 +4,7 @@ Thank you for contributing to `bsm-home-assistant-integration`!
 
 ## Getting Started
 
-Python (integration tests & linting):
+Python 3.14 with pip 25.1 or newer (integration tests & linting):
 
 ```bash
 python -m venv .venv
@@ -13,10 +13,10 @@ python -m pip install --group dev
 pre-commit install
 ```
 
-Node.js (Lovelace cards — Node.js 22.12+):
+Node.js (Lovelace cards and the frontend pre-commit hook — Node.js 22.12+):
 
 ```bash
-npm install
+npm ci
 ```
 
 ## Architecture & Standards
@@ -25,7 +25,7 @@ npm install
   - `custom_components/` owns the Home Assistant config flow, coordinator, entities, and services, communicating with BSM via `bsm-api-client`.
   - `frontend/` owns the Lit-based Lovelace cards and card editors.
 - **Built card assets**: Never hand-edit compiled card bundles; edit `frontend/` source files and rebuild with `npm run build`.
-- **Formatting, linting & typing**: Python code must pass `black`, `isort`, `flake8`, and `mypy` via pre-commit; frontend code must pass `prettier` (`npm run format:check`).
+- **Formatting, linting & typing**: Python code must pass `black`, `isort`, `flake8`, and `mypy` via pre-commit; frontend code must pass the `frontend-prettier` hook, which runs `npm run format:check` using the locked npm dependencies.
 - **Edge cases & reliability**: Account for unreachable hosts, auth failures, partial coordinator data, entity unavailability/recovery, reload/unload cleanup, and card editor validation. Never weaken dependency pins or commit real tokens, credentials, or Home Assistant secrets.
 
 ## Testing & Validation
