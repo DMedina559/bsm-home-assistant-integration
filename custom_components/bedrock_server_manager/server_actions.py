@@ -7,15 +7,19 @@ from typing import Any, Dict, List
 from bsm_api_client import BedrockServerManagerApi
 from bsm_api_client.models import (
     AllowlistAddPayload,
+    AllowlistPlayerPayload,
     AllowlistRemovePayload,
     BanAddRequest,
+    BanPlayerPayload,
     BanRemoveRequest,
     CommandPayload,
+    PermissionsRemovePayload,
     PermissionsSetPayload,
     PlayerPermissionPayload,
     PropertiesPayload,
     ServerSettingItemPayload,
 )
+from homeassistant.exceptions import HomeAssistantError
 
 from .action_common import _base_api_call_handler
 
@@ -32,8 +36,14 @@ async def _async_handle_send_command(
 
 
 async def _async_handle_restore_latest_all(api: BedrockServerManagerApi, server: str):
+    legacy = getattr(api.content, "async_restore_server_latest_all", None)
+    if legacy is None:
+        raise HomeAssistantError(
+            "restore_latest_all is no longer supported by this BSM backend. "
+            "Use plan_snapshot_restore and restore_server_snapshot instead."
+        )
     return await _base_api_call_handler(
-        api.content.async_restore_server_latest_all(server),
+        legacy(server),
         "Restore latest all",
         server,
     )
@@ -42,7 +52,12 @@ async def _async_handle_restore_latest_all(api: BedrockServerManagerApi, server:
 async def _async_handle_add_to_allowlist(
     api: BedrockServerManagerApi, server: str, players: List[str], ignore_limit: bool
 ):
-    payload = AllowlistAddPayload(players=players, ignoresPlayerLimit=ignore_limit)
+    payload = AllowlistAddPayload(
+        players=[
+            AllowlistPlayerPayload(name=name, ignoresPlayerLimit=ignore_limit)
+            for name in players
+        ]
+    )
     return await _base_api_call_handler(
         api.servers.async_add_server_allowlist(server, payload),
         "Add to allowlist",
@@ -68,7 +83,9 @@ async def _async_handle_add_server_ban(
     xuid: str,
     reason: str | None,
 ):
-    payload = BanAddRequest(player_name=player_name, xuid=xuid, reason=reason)
+    payload = BanAddRequest(
+        players=[BanPlayerPayload(xuid=xuid, name=player_name, reason=reason)]
+    )
     return await _base_api_call_handler(
         api.servers.async_add_server_ban(server, payload), "Add server ban", server
     )
@@ -77,7 +94,7 @@ async def _async_handle_add_server_ban(
 async def _async_handle_remove_server_ban(
     api: BedrockServerManagerApi, server: str, xuid: str
 ):
-    payload = BanRemoveRequest(xuid=xuid)
+    payload = BanRemoveRequest(players=[xuid])
     return await _base_api_call_handler(
         api.servers.async_remove_server_ban(server, payload),
         "Remove server ban",
@@ -88,11 +105,31 @@ async def _async_handle_remove_server_ban(
 async def _async_handle_set_permissions(
     api: BedrockServerManagerApi, server: str, permissions_list: List[Dict[str, str]]
 ):
-    permissions = [PlayerPermissionPayload.model_validate(p) for p in permissions_list]
-    payload = PermissionsSetPayload(permissions=permissions)
+    players = [
+        PlayerPermissionPayload.model_validate(
+            {
+                "xuid": p["xuid"],
+                "name": p.get("name"),
+                "permission": p.get("permission") or p.get("permission_level"),
+            }
+        )
+        for p in permissions_list
+    ]
+    payload = PermissionsSetPayload(players=players)
     return await _base_api_call_handler(
         api.servers.async_set_server_permissions(server, payload),
         "Set permissions",
+        server,
+    )
+
+
+async def _async_handle_remove_permissions(
+    api: BedrockServerManagerApi, server: str, xuids: List[str]
+):
+    payload = PermissionsRemovePayload(players=xuids)
+    return await _base_api_call_handler(
+        api.servers.async_remove_server_permissions(server, payload),
+        "Remove permissions",
         server,
     )
 

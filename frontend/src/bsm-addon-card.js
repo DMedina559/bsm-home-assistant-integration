@@ -3,10 +3,14 @@ import { BsmCard, html, register } from "./base.js";
 class AddonCard extends BsmCard {
   static title = "Installed addons";
   static key = "server_addons_count";
-  static properties = { type: { state: true } };
+  static properties = {
+    type: { state: true },
+    stopStartServer: { state: true },
+  };
   constructor() {
     super();
     this.type = "behavior";
+    this.stopStartServer = false;
   }
   syncState() {
     if (this.available) {
@@ -23,7 +27,11 @@ class AddonCard extends BsmCard {
     }
   }
   selectedChanged() {
+    this.stopStartServer = false;
     this.syncState();
+  }
+  lifecycleOptions() {
+    return this.stopStartServer ? { stop_start_server: true } : {};
   }
   get packs() {
     const key = `${this.type}_packs`;
@@ -57,6 +65,7 @@ class AddonCard extends BsmCard {
         uuids: this.packs
           .filter((p) => p.status === "ACTIVE")
           .map((p) => p.uuid),
+        ...this.lifecycleOptions(),
       },
       "Addon order saved.",
     );
@@ -71,7 +80,19 @@ class AddonCard extends BsmCard {
   }
   render() {
     return this.frame(
-      html`${this.selectInput("Pack type", this.type, ["behavior", "resource"], (v) => (this.type = v))}${this.editNotice()}${this.packs.map(
+      html`${this.selectInput("Pack type", this.type, ["behavior", "resource"], (v) => (this.type = v))}<label
+          class="row"
+        >
+          <input
+            style="width:auto"
+            type="checkbox"
+            .checked=${this.stopStartServer}
+            ?disabled=${this.busy || !this.available}
+            @change=${(e) => (this.stopStartServer = e.target.checked)}
+          />
+          Stop server before addon changes and restart after
+        </label>
+        ${this.editNotice()}${this.packs.map(
           (pack, index) =>
             html`<section class="tile">
               <div class="heading">
@@ -79,7 +100,7 @@ class AddonCard extends BsmCard {
                 ><small>${pack.status}</small>
               </div>
               <div class="actions">
-                ${this.button(pack.status === "ACTIVE" ? "Disable" : "Enable", pack.status === "ACTIVE" ? "disable_addon" : "enable_addon", { pack_uuid: pack.uuid, pack_type: this.type })}${this.button("Uninstall", "uninstall_addon", { pack_uuid: pack.uuid, pack_type: this.type }, { confirm: `Uninstall ${pack.name || pack.uuid}?` })}<button
+                ${this.button(pack.status === "ACTIVE" ? "Disable" : "Enable", pack.status === "ACTIVE" ? "disable_addon" : "enable_addon", { pack_uuid: pack.uuid, pack_type: this.type, ...this.lifecycleOptions() })}${this.button("Uninstall", "uninstall_addon", { pack_uuid: pack.uuid, pack_type: this.type, ...this.lifecycleOptions() }, { confirm: `Uninstall ${pack.name || pack.uuid}?` })}<button
                   aria-label=${`Move ${pack.name} up`}
                   ?disabled=${this.busy || !this.available || index === 0}
                   @click=${() => this.move(index, -1)}
@@ -93,7 +114,7 @@ class AddonCard extends BsmCard {
                   ↓
                 </button>
               </div>
-              ${pack.subpacks?.length ? this.selectInput(`Subpack for ${pack.name}`, pack.active_subpack || "", [{ value: "", label: "Default" }, ...pack.subpacks.map((s) => ({ value: s.folder_name, label: s.name || s.folder_name }))], (v) => this.action("update_addon_subpack", { pack_uuid: pack.uuid, pack_type: this.type, subpack_name: v })) : ""}
+              ${pack.subpacks?.length ? this.selectInput(`Subpack for ${pack.name}`, pack.active_subpack || "", [{ value: "", label: "Default" }, ...pack.subpacks.map((s) => ({ value: s.folder_name, label: s.name || s.folder_name }))], (v) => this.action("update_addon_subpack", { pack_uuid: pack.uuid, pack_type: this.type, subpack_name: v, ...this.lifecycleOptions() })) : ""}
             </section>`,
         )}${this.available && !this.packs.length ? html`<p class="muted">No ${this.type} packs installed.</p>` : ""}<button
           ?disabled=${this.busy || !this.available || this.actionDenied("reorder_addons") || !this.draft.dirty || this.draft.conflicts.length > 0}

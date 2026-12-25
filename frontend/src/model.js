@@ -101,6 +101,18 @@ export function filename(value) {
   return typeof value === "string" ? value : value.filename || value.name;
 }
 
+export const MAX_UINT64_XUID = 18446744073709551615n;
+
+export function isValidXuid(value) {
+  const text = String(value ?? "").trim();
+  if (!/^\d{1,20}$/.test(text)) return false;
+  try {
+    return BigInt(text) <= MAX_UINT64_XUID;
+  } catch {
+    return false;
+  }
+}
+
 export function schemaValue(value, schema) {
   if (schema.enum)
     return schema.enum.find((item) => String(item) === String(value));
