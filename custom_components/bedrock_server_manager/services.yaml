@@ -393,6 +393,18 @@ install_addon:
       example: "CoolBehaviorPack.mcpack"
       selector:
         text: {}
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before installing the addon and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 configure_os_service:
   name: Configure Server OS Service
@@ -529,6 +541,18 @@ enable_addon:
           options:
             - "behavior"
             - "resource"
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before applying addon changes and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 disable_addon:
   name: Disable Addon
@@ -555,6 +579,18 @@ disable_addon:
           options:
             - "behavior"
             - "resource"
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before applying addon changes and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 uninstall_addon:
   name: Uninstall Addon
@@ -581,6 +617,18 @@ uninstall_addon:
           options:
             - "behavior"
             - "resource"
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before applying addon changes and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 reorder_addons:
   name: Reorder Addons
@@ -607,6 +655,18 @@ reorder_addons:
       example: ["uuid1", "uuid2"]
       selector:
         object: {}
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before reordering addons and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 update_addon_subpack:
   name: Update Addon Subpack
@@ -640,6 +700,18 @@ update_addon_subpack:
       example: "subpack_folder_name"
       selector:
         text: {}
+    stop_start_server:
+      name: Stop and Restart Server
+      description: "Stop the server before updating the subpack and restart it afterward."
+      required: false
+      selector:
+        boolean: {}
+    restart_only_on_success:
+      name: Restart Only on Success
+      description: "Only restart the server after stopping if the operation succeeds."
+      required: false
+      selector:
+        boolean: {}
 
 get_plugin_settings:
   name: Get plugin settings

@@ -175,9 +175,15 @@ INSTALL_WORLD_SERVICE_SCHEMA = vol.Schema(
         **TARGETING_SCHEMA_FIELDS,
     }
 )
+ADDON_LIFECYCLE_FIELDS: dict[Any, Any] = {
+    vol.Optional("stop_start_server"): cv.boolean,
+    vol.Optional("restart_only_on_success"): cv.boolean,
+}
+
 INSTALL_ADDON_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_FILENAME): cv.string,
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -186,6 +192,7 @@ ENABLE_ADDON_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_PACK_UUID): cv.string,
         vol.Required(FIELD_PACK_TYPE): vol.In(["behavior", "resource"]),
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -194,6 +201,7 @@ DISABLE_ADDON_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_PACK_UUID): cv.string,
         vol.Required(FIELD_PACK_TYPE): vol.In(["behavior", "resource"]),
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -202,6 +210,7 @@ UNINSTALL_ADDON_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_PACK_UUID): cv.string,
         vol.Required(FIELD_PACK_TYPE): vol.In(["behavior", "resource"]),
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -210,6 +219,7 @@ REORDER_ADDONS_SERVICE_SCHEMA = vol.Schema(
     {
         vol.Required(FIELD_PACK_TYPE): vol.In(["behavior", "resource"]),
         vol.Required(FIELD_UUIDS): vol.All(cv.ensure_list, [cv.string]),
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )
@@ -219,6 +229,7 @@ UPDATE_ADDON_SUBPACK_SERVICE_SCHEMA = vol.Schema(
         vol.Required(FIELD_PACK_UUID): cv.string,
         vol.Required(FIELD_PACK_TYPE): vol.In(["behavior", "resource"]),
         vol.Required(FIELD_SUBPACK_NAME): cv.string,
+        **ADDON_LIFECYCLE_FIELDS,
         **TARGETING_SCHEMA_FIELDS,
     }
 )

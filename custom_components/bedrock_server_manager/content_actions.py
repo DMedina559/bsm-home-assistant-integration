@@ -63,9 +63,18 @@ async def _async_handle_install_world(
 
 
 async def _async_handle_install_addon(
-    api: BedrockServerManagerApi, server: str, filename: str
+    api: BedrockServerManagerApi,
+    server: str,
+    filename: str,
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
-    payload = AddonInstallPayload(files=[filename])
+    payload_kwargs: dict[str, object] = {"files": [filename]}
+    if stop_start_server is not None:
+        payload_kwargs["stop_start_server"] = stop_start_server
+    if restart_only_on_success is not None:
+        payload_kwargs["restart_only_on_success"] = restart_only_on_success
+    payload = AddonInstallPayload.model_validate(payload_kwargs)
     return await _base_api_call_handler(
         api.content.async_install_server_addon(server, payload), "Install addon", server
     )

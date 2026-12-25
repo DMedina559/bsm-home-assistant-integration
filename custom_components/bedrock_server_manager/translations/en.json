@@ -377,6 +377,14 @@
         "filename": {
           "name": "Addon Filename",
           "description": "The name of the .mcaddon or .mcpack file (e.g., 'MyAwesomeAddon.mcaddon') located in the BSM manager's 'content/addons' directory. Can include subdirectories relative to 'content/addons'."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before installing the addon and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -603,6 +611,14 @@
         "pack_type": {
           "name": "Pack Type",
           "description": "The type of the addon pack (behavior or resource)."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before applying addon changes and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -617,6 +633,14 @@
         "pack_type": {
           "name": "Pack Type",
           "description": "The type of the addon pack (behavior or resource)."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before applying addon changes and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -631,6 +655,14 @@
         "pack_type": {
           "name": "Pack Type",
           "description": "The type of the addon pack (behavior or resource)."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before applying addon changes and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -645,6 +677,14 @@
         "uuids": {
           "name": "Pack UUIDs",
           "description": "A list of addon UUIDs in the desired order."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before reordering addons and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },
@@ -663,6 +703,14 @@
         "subpack_name": {
           "name": "Subpack Name",
           "description": "The name of the subpack to activate."
+        },
+        "stop_start_server": {
+          "name": "Stop and Restart Server",
+          "description": "Stop the server before updating the subpack and restart it afterward."
+        },
+        "restart_only_on_success": {
+          "name": "Restart Only on Success",
+          "description": "Only restart the server after stopping if the operation succeeds."
         }
       }
     },

@@ -15,7 +15,6 @@ from bsm_api_client import (
     InvalidInputError,
 )
 from bsm_api_client.models import (
-    AddonActionItem,
     AddonBatchActionPayload,
     AddonReorderPayload,
     AddonSubpackPayload,
@@ -1020,15 +1019,31 @@ async def async_handle_install_world_service(service: ServiceCall, hass: HomeAss
     )
 
 
+def _addon_lifecycle_kwargs(
+    stop_start_server: bool | None,
+    restart_only_on_success: bool | None,
+) -> dict[str, object]:
+    kwargs: dict[str, object] = {}
+    if stop_start_server is not None:
+        kwargs["stop_start_server"] = stop_start_server
+    if restart_only_on_success is not None:
+        kwargs["restart_only_on_success"] = restart_only_on_success
+    return kwargs
+
+
 async def _async_handle_enable_addon(
-    api: BedrockServerManagerApi, server: str, pack_uuid: str, pack_type: str
+    api: BedrockServerManagerApi,
+    server: str,
+    pack_uuid: str,
+    pack_type: str,
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
-    payload = AddonBatchActionPayload(
-        addons=[
-            AddonActionItem.model_validate(
-                {"pack_uuid": pack_uuid, "pack_type": pack_type}
-            )
-        ]
+    payload = AddonBatchActionPayload.model_validate(
+        {
+            "addons": [{"pack_uuid": pack_uuid, "pack_type": pack_type}],
+            **_addon_lifecycle_kwargs(stop_start_server, restart_only_on_success),
+        }
     )
     return await _base_api_call_handler(
         api.content.async_enable_server_addon(server, payload), "Enable addon", server
@@ -1036,14 +1051,18 @@ async def _async_handle_enable_addon(
 
 
 async def _async_handle_disable_addon(
-    api: BedrockServerManagerApi, server: str, pack_uuid: str, pack_type: str
+    api: BedrockServerManagerApi,
+    server: str,
+    pack_uuid: str,
+    pack_type: str,
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
-    payload = AddonBatchActionPayload(
-        addons=[
-            AddonActionItem.model_validate(
-                {"pack_uuid": pack_uuid, "pack_type": pack_type}
-            )
-        ]
+    payload = AddonBatchActionPayload.model_validate(
+        {
+            "addons": [{"pack_uuid": pack_uuid, "pack_type": pack_type}],
+            **_addon_lifecycle_kwargs(stop_start_server, restart_only_on_success),
+        }
     )
     return await _base_api_call_handler(
         api.content.async_disable_server_addon(server, payload), "Disable addon", server
@@ -1051,14 +1070,18 @@ async def _async_handle_disable_addon(
 
 
 async def _async_handle_uninstall_addon(
-    api: BedrockServerManagerApi, server: str, pack_uuid: str, pack_type: str
+    api: BedrockServerManagerApi,
+    server: str,
+    pack_uuid: str,
+    pack_type: str,
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
-    payload = AddonBatchActionPayload(
-        addons=[
-            AddonActionItem.model_validate(
-                {"pack_uuid": pack_uuid, "pack_type": pack_type}
-            )
-        ]
+    payload = AddonBatchActionPayload.model_validate(
+        {
+            "addons": [{"pack_uuid": pack_uuid, "pack_type": pack_type}],
+            **_addon_lifecycle_kwargs(stop_start_server, restart_only_on_success),
+        }
     )
     return await _base_api_call_handler(
         api.content.async_uninstall_server_addon(server, payload),
@@ -1068,10 +1091,19 @@ async def _async_handle_uninstall_addon(
 
 
 async def _async_handle_reorder_addons(
-    api: BedrockServerManagerApi, server: str, pack_type: str, uuids: list[str]
+    api: BedrockServerManagerApi,
+    server: str,
+    pack_type: str,
+    uuids: list[str],
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
     payload = AddonReorderPayload.model_validate(
-        {"pack_type": pack_type, "uuids": uuids}
+        {
+            "pack_type": pack_type,
+            "uuids": uuids,
+            **_addon_lifecycle_kwargs(stop_start_server, restart_only_on_success),
+        }
     )
     return await _base_api_call_handler(
         api.content.async_reorder_server_addon(server, payload),
@@ -1086,9 +1118,16 @@ async def _async_handle_update_addon_subpack(
     pack_uuid: str,
     pack_type: str,
     subpack_name: str,
+    stop_start_server: bool | None = None,
+    restart_only_on_success: bool | None = None,
 ):
     payload = AddonSubpackPayload.model_validate(
-        {"pack_uuid": pack_uuid, "pack_type": pack_type, "subpack_name": subpack_name}
+        {
+            "pack_uuid": pack_uuid,
+            "pack_type": pack_type,
+            "subpack_name": subpack_name,
+            **_addon_lifecycle_kwargs(stop_start_server, restart_only_on_success),
+        }
     )
     return await _base_api_call_handler(
         api.content.async_update_server_addon_subpack(server, payload),
@@ -1104,6 +1143,8 @@ async def async_handle_enable_addon_service(service: ServiceCall, hass: HomeAssi
         _async_handle_enable_addon,
         service.data[FIELD_PACK_UUID],
         service.data[FIELD_PACK_TYPE],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
@@ -1114,6 +1155,8 @@ async def async_handle_disable_addon_service(service: ServiceCall, hass: HomeAss
         _async_handle_disable_addon,
         service.data[FIELD_PACK_UUID],
         service.data[FIELD_PACK_TYPE],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
@@ -1126,6 +1169,8 @@ async def async_handle_uninstall_addon_service(
         _async_handle_uninstall_addon,
         service.data[FIELD_PACK_UUID],
         service.data[FIELD_PACK_TYPE],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
@@ -1138,6 +1183,8 @@ async def async_handle_reorder_addons_service(
         _async_handle_reorder_addons,
         service.data[FIELD_PACK_TYPE],
         service.data[FIELD_UUIDS],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
@@ -1151,12 +1198,19 @@ async def async_handle_update_addon_subpack_service(
         service.data[FIELD_PACK_UUID],
         service.data[FIELD_PACK_TYPE],
         service.data[FIELD_SUBPACK_NAME],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
 async def async_handle_install_addon_service(service: ServiceCall, hass: HomeAssistant):
     return await _execute_targeted_service(
-        service, hass, _async_handle_install_addon, service.data[FIELD_FILENAME]
+        service,
+        hass,
+        _async_handle_install_addon,
+        service.data[FIELD_FILENAME],
+        service.data.get("stop_start_server"),
+        service.data.get("restart_only_on_success"),
     )
 
 
