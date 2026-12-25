@@ -1,6 +1,6 @@
 [dependency-groups]
 test = [
-    "bsm-api-client @ https://github.com/DMedina559/bsm-api-client/archive/1b8451b9058048c1d139bd7c531da162396e7e37.zip#subdirectory=packages/bsm-api-client",
+    "bsm-api-client @ https://github.com/DMedina559/bsm-api-client/archive/631fcfe5bd637f1569107ce4c4c647e822cdf280.zip#subdirectory=packages/bsm-api-client",
     "homeassistant==2026.12.3",
     "pytest>=9.2.0,<10",
     "pytest-asyncio>=1.5.0,<2",

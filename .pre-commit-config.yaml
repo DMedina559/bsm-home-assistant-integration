@@ -4,10 +4,9 @@ ci:
 
     for more information, see https://pre-commit.ci
   autofix_prs: true
-  autoupdate_branch: dev
-  autoupdate_commit_msg: "chore: update pre-commit hooks"
+  autoupdate_branch: ''
+  autoupdate_commit_msg: '[pre-commit.ci] pre-commit autoupdate'
   autoupdate_schedule: weekly
-  skip: [frontend-prettier]
   submodules: false
 
 repos:
@@ -21,46 +20,29 @@ repos:
       - id: check-yaml
       - id: check-added-large-files
 
-  - repo: https://github.com/psf/black-pre-commit-mirror
-    rev: 26.12.0
+  - repo: https://github.com/psf/black
+    rev: 26.3.1
     hooks:
       - id: black
-        args: [--workers=1]
-        files: ^(custom_components|tests)/
 
   - repo: https://github.com/PyCQA/isort
-    rev: 9.0.2
+    rev: 8.0.0
     hooks:
       - id: isort
-        files: ^(custom_components|tests)/
 
   - repo: https://github.com/PyCQA/flake8
-    rev: 7.5.0
+    rev: 7.3.0
     hooks:
       - id: flake8
-        files: ^(custom_components|tests)/
         args: [--jobs=1]
         additional_dependencies: [Flake8-pyproject==1.2.4]
 
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.5.0
+    rev: v1.20.1
     hooks:
       - id: mypy
-        language_version: python3.14
-        files: ^(custom_components|tests)/
-        pass_filenames: false
-        args: [custom_components/bedrock_server_manager]
         additional_dependencies:
           - types-requests
           - types-PyYAML
-          - homeassistant==2026.12.3
-          - "bsm-api-client @ https://github.com/DMedina559/bsm-api-client/archive/1b8451b9058048c1d139bd7c531da162396e7e37.zip#subdirectory=packages/bsm-api-client"
-
-  - repo: local
-    hooks:
-      - id: frontend-prettier
-        name: frontend prettier
-        entry: npm run format:check
-        language: system
-        files: ^(frontend/|package(-lock)?\.json$|playwright\.config\.js$)
-        pass_filenames: false
+          - homeassistant==2026.11.2
+          - "bsm-api-client @ https://github.com/DMedina559/bsm-api-client/archive/631fcfe5bd637f1569107ce4c4c647e822cdf280.zip#subdirectory=packages/bsm-api-client"
