@@ -31,10 +31,15 @@ export function createOverviewController({ storage, onChange }) {
       const signal = options.signal;
       signal?.throwIfAborted();
       let operation, server;
-      if (path === "/api/servers" && options.method === "GET")
+      if (
+        (path === "/api/v1/servers" || path === "/api/servers") &&
+        options.method === "GET"
+      )
         operation = "list_servers";
       else {
-        const match = /^\/api\/server\/([^/]+)\/process_info$/.exec(path);
+        const match = /^\/api(?:\/v1)?\/server\/([^/]+)\/process_info$/.exec(
+          path,
+        );
         if (!match || options.method !== "GET")
           throw Error("Unsupported card operation");
         operation = "get_server_process_info";

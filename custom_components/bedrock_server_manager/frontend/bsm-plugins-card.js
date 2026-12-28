@@ -1,6 +1,6 @@
-import{i as s,l as n,m as i}from"./shared-H7PK4CHZ.js";var a=class extends i{static title="Plugins";static role="manager";static key="plugin_statuses";render(){let l=this.state?.attributes.plugins_data||{};return this.frame(s`${Object.entries(l).map(([t,e])=>s`<section class="tile">
+import{i as s,l,m as n}from"./shared-H7PK4CHZ.js";var t=class extends n{static title="Plugins";static role="manager";static key="plugin_statuses";render(){let i=this.state?.attributes.plugins_data||{};return this.frame(s`${Object.entries(i).map(([a,e])=>s`<section class="tile">
             <div class="heading">
-              <strong>${e.name||t}</strong
+              <strong>${e.name||a}</strong
               ><small
                 >${e.version||""} ·
                 ${e.enabled?"Enabled":"Disabled"} ·
@@ -16,6 +16,11 @@ import{i as s,l as n,m as i}from"./shared-H7PK4CHZ.js";var a=class extends i{sta
               Settings:
               ${[e.has_settings&&"Plugin",e.has_global_settings&&"Global",e.has_server_settings&&"Server"].filter(Boolean).join(" \xB7 ")||"None"}
             </p>
-            ${this.button(e.enabled?"Disable":"Enable","set_plugin_enabled",{plugin_name:t,plugin_enabled:!e.enabled},{message:"Plugin state updated."})}
-            ${this.button("Reload this plugin","reload_plugin",{plugin_name:t},{message:"Plugin reloaded.",confirm:"Reload this plugin? Its current listeners and tasks will be drained."})}
-          </section>`)}${this.available&&!Object.keys(l).length?s`<p class="muted">No plugins are loaded.</p>`:""}${this.button("Reload plugins","reload_plugins",{},{message:"Plugins reloaded."})}`)}};n("bsm-plugins-card",a,"BSM Plugins","Inspect and control loaded plugins.");
+            ${e.plugin_api_version||e.api_compatibility?s`<p class="muted">
+                    API:
+                    ${[e.plugin_api_version&&`v${e.plugin_api_version}`,e.api_compatibility].filter(Boolean).join(" \xB7 ")}${e.api_compatibility_message?` \u2014 ${e.api_compatibility_message}`:""}
+                  </p>`:""}
+            ${e.error_message?s`<p class="error">${e.error_message}</p>`:""}
+            ${this.button(e.enabled?"Disable":"Enable","set_plugin_enabled",{plugin_name:a,plugin_enabled:!e.enabled},{message:"Plugin state updated."})}
+            ${this.button("Reload this plugin","reload_plugin",{plugin_name:a},{message:"Plugin reloaded.",confirm:"Reload this plugin? Its current listeners and tasks will be drained."})}
+          </section>`)}${this.available&&!Object.keys(i).length?s`<p class="muted">No plugins are loaded.</p>`:""}${this.button("Reload plugins","reload_plugins",{},{message:"Plugins reloaded."})}`)}};l("bsm-plugins-card",t,"BSM Plugins","Inspect and control loaded plugins.");
