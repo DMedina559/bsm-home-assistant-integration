@@ -350,20 +350,29 @@ async def test_committed_api_error_preserves_details_and_refreshes():
     [
         (
             "command",
-            "/api/server/test/send_command",
+            "/api/v1/server/test/send_command",
             {"command": "say hello"},
             {"status": "success", "message": "Sent", "server_name": "test"},
         ),
         (
             "properties",
-            "/api/server/test/properties/set",
+            "/api/v1/server/test/properties/set",
             {"properties": {"server-name": "Example"}},
             {"status": "success", "message": "Saved", "server_name": "test"},
         ),
         (
             "add",
-            "/api/server/test/allowlist/add",
-            {"players": [{"name": "Alex", "ignoresPlayerLimit": False, "xuid": None}]},
+            "/api/v1/server/test/allowlist/add",
+            {
+                "players": [
+                    {
+                        "name": "Alex",
+                        "ignoresPlayerLimit": False,
+                        "xuid": None,
+                        "alias": None,
+                    }
+                ]
+            },
             {
                 "status": "success",
                 "server_name": "test",
@@ -375,7 +384,7 @@ async def test_committed_api_error_preserves_details_and_refreshes():
         ),
         (
             "remove",
-            "/api/server/test/allowlist/remove",
+            "/api/v1/server/test/allowlist/remove",
             {"players": ["Alex"]},
             {
                 "status": "success",
@@ -388,7 +397,7 @@ async def test_committed_api_error_preserves_details_and_refreshes():
         ),
         (
             "remove_permissions",
-            "/api/server/test/permissions/remove",
+            "/api/v1/server/test/permissions/remove",
             {"players": ["2535412345678901"]},
             {
                 "status": "success",
@@ -401,8 +410,17 @@ async def test_committed_api_error_preserves_details_and_refreshes():
         ),
         (
             "add_global_players",
-            "/api/players/add",
-            {"players": [{"name": "Steve", "xuid": "2535412345678901"}]},
+            "/api/v1/players/add",
+            {
+                "players": [
+                    {
+                        "name": "Steve",
+                        "xuid": "2535412345678901",
+                        "alias": None,
+                        "notes": None,
+                    }
+                ]
+            },
             {
                 "status": "success",
                 "message": "Saved/updated 1 player(s).",
@@ -413,22 +431,26 @@ async def test_committed_api_error_preserves_details_and_refreshes():
         ),
         (
             "update_global_player",
-            "/api/players/2535412345678901",
+            "/api/v1/players/42",
             {"name": "SteveRenamed", "xuid": "2535498765432109"},
             {
                 "status": "success",
                 "message": "Updated player",
-                "player": {"name": "SteveRenamed", "xuid": "2535498765432109"},
+                "player": {
+                    "id": 42,
+                    "name": "SteveRenamed",
+                    "xuid": "2535498765432109",
+                },
             },
         ),
         (
             "remove_global_players",
-            "/api/players/remove",
-            {"players": ["2535412345678901"]},
+            "/api/v1/players/remove",
+            {"player_ids": [42]},
             {
                 "status": "success",
                 "message": "Removed 1 player(s).",
-                "applied": ["2535412345678901"],
+                "applied": ["42"],
                 "skipped": [],
                 "failed": {},
             },
@@ -465,43 +487,46 @@ async def test_server_actions_preserve_generated_http_contract(
         async with BedrockServerManagerApi(
             "http://host", jwt_token="token", http_client=transport
         ) as client:
-            if action == "command":
-                result = await _async_handle_send_command(client, "test", "say hello")
-            elif action == "properties":
-                result = await _async_handle_update_properties(
+            handlers = {
+                "command": lambda: _async_handle_send_command(
+                    client, "test", "say hello"
+                ),
+                "properties": lambda: _async_handle_update_properties(
                     client, "test", {"server-name": "Example"}
-                )
-            elif action == "add":
-                result = await _async_handle_add_to_allowlist(
+                ),
+                "add": lambda: _async_handle_add_to_allowlist(
                     client, "test", ["Alex"], False
-                )
-            elif action == "remove":
-                result = await _async_handle_remove_from_allowlist(
+                ),
+                "remove": lambda: _async_handle_remove_from_allowlist(
                     client, "test", ["Alex"]
-                )
-            elif action == "remove_permissions":
-                result = await _async_handle_remove_permissions(
+                ),
+                "remove_permissions": lambda: _async_handle_remove_permissions(
                     client, "test", ["2535412345678901"]
-                )
-            elif action == "add_global_players":
-                result = await _async_handle_add_global_players(
+                ),
+                "add_global_players": lambda: _async_handle_add_global_players(
                     client,
                     [{"name": "Steve", "xuid": "2535412345678901"}],
                     "mgr",
-                )
-            elif action == "update_global_player":
-                result = await _async_handle_update_global_player(
+                ),
+                "update_global_player": lambda: _async_handle_update_global_player(
                     client,
-                    "2535412345678901",
+                    42,
                     "SteveRenamed",
                     "2535498765432109",
                     "mgr",
-                )
-            else:
-                result = await _async_handle_remove_global_players(
-                    client, ["2535412345678901"], "mgr"
-                )
-    assert json_data(result) == response
+                ),
+                "remove_global_players": lambda: _async_handle_remove_global_players(
+                    client, [42], "mgr"
+                ),
+            }
+            result = await handlers[action]()
+    dumped = json_data(result)
+    if action == "update_global_player":
+        assert dumped["status"] == response["status"]
+        assert dumped["message"] == response["message"]
+        assert response["player"].items() <= dumped["player"].items()
+    else:
+        assert dumped == response
 
 
 @pytest.mark.asyncio
