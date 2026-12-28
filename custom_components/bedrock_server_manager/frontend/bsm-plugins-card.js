@@ -1,4 +1,4 @@
-import{i as s,l,m as n}from"./shared-H7PK4CHZ.js";var t=class extends n{static title="Plugins";static role="manager";static key="plugin_statuses";render(){let i=this.state?.attributes.plugins_data||{};return this.frame(s`${Object.entries(i).map(([a,e])=>s`<section class="tile">
+import{i as s,l,m as n}from"./shared-5XY5SSVD.js";var t=class extends n{static title="Plugins";static role="manager";static key="plugin_statuses";render(){let i=this.state?.attributes.plugins_data||{};return this.frame(s`${Object.entries(i).map(([a,e])=>s`<section class="tile">
             <div class="heading">
               <strong>${e.name||a}</strong
               ><small

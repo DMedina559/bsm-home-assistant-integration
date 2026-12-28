@@ -160,7 +160,7 @@ class CardRuntime {
       "get_diagnostic_history",
       "get_diagnostic_activity",
       "list_schedules",
-      "list_backup_keys",
+      "list_host_credentials",
       "get_diagnostic_runs",
       "get_diagnostic_trace",
       "get_diagnostic_report",

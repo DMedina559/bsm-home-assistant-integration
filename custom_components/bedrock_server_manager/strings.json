@@ -1194,15 +1194,18 @@
         }
       }
     },
-    "list_backup_keys": {
-      "name": "List backup keys",
-      "description": "List backup keys. Uses the live backend contract and supports response data.",
+    "list_host_credentials": {
+      "name": "List host credentials",
+      "description": "List host credentials. Uses the live backend contract and supports response data.",
       "fields": {}
     },
-    "rotate_backup_key": {
-      "name": "Rotate backup key",
-      "description": "Rotate backup key. Uses the live backend contract and supports response data.",
+    "rotate_host_credential": {
+      "name": "Rotate host credential",
+      "description": "Rotate a host credential (jwt, mfa, or backup). Uses the live backend contract and supports response data.",
       "fields": {
+        "credential_kind": {
+          "name": "Credential kind"
+        },
         "confirm": {
           "name": "Confirm"
         }

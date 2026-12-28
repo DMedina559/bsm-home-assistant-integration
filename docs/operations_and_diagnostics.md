@@ -145,8 +145,8 @@ Native response actions include `list_server_snapshots`, `create_server_snapshot
 `inspect_server_snapshot`, `plan_snapshot_restore`, `restore_server_snapshot`,
 `dry_run_server_restore`, `manage_server_snapshot`, `get_backup_health`,
 `get_restore_recovery`, `recover_server_backup`, `prepare_backup_copy`,
-`cleanup_backup_destination`, `download_backup_recovery_report`, `list_backup_keys`
-and explicitly confirmed `rotate_backup_key`. A destination cleanup without a
+`cleanup_backup_destination`, `download_backup_recovery_report`, `list_host_credentials`
+and explicitly confirmed `rotate_host_credential`. A destination cleanup without a
 token is a preview; a reviewed token authorizes cleanup. Backup-copy preparation
 creates a stopped target; review its restore separately.
 
