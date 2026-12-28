@@ -453,13 +453,15 @@ update_global_player:
       domain: sensor
       integration: bedrock_server_manager
   fields:
-    current_xuid:
-      name: Current XUID
-      description: "The player's existing XUID to update."
+    player_id:
+      name: Player ID
+      description: "The player's numeric database ID to update."
       required: true
-      example: "2535412345678901"
+      example: 1
       selector:
-        text:
+        number:
+          min: 1
+          mode: box
     player_name:
       name: Player Name
       description: "The updated gamertag for the player."
@@ -477,17 +479,17 @@ update_global_player:
 
 remove_global_players:
   name: Remove Global Players
-  description: "Removes one or more players by XUID from the BSM manager's global player database. Targets a BSM manager instance."
+  description: "Removes one or more players by numeric ID from the BSM manager's global player database. Targets a BSM manager instance."
   target:
     entity:
       domain: sensor
       integration: bedrock_server_manager
   fields:
-    xuids:
-      name: Player XUIDs
-      description: "A list of player XUIDs to remove from the global player database."
+    player_ids:
+      name: Player IDs
+      description: "A list of numeric player database IDs to remove from the global player database."
       required: true
-      example: '["2535412345678901"]'
+      example: "[1]"
       selector:
         object: {}
 

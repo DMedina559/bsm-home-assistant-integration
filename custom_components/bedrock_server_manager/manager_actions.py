@@ -38,23 +38,23 @@ async def _async_handle_add_global_players(
 
 async def _async_handle_update_global_player(
     api: BedrockServerManagerApi,
-    current_xuid: str,
+    player_id: int,
     player_name: str,
     xuid: str,
     manager_id: str,
 ):
     payload = UpdatePlayerPayload(name=player_name, xuid=xuid)
     return await _base_api_call_handler(
-        api.players.async_update_player(current_xuid, payload),
+        api.players.async_update_player(player_id, payload),
         "Update global player",
         manager_id,
     )
 
 
 async def _async_handle_remove_global_players(
-    api: BedrockServerManagerApi, xuids: List[str], manager_id: str
+    api: BedrockServerManagerApi, player_ids: List[int], manager_id: str
 ):
-    payload = RemovePlayersPayload(players=xuids)
+    payload = RemovePlayersPayload(player_ids=player_ids)
     return await _base_api_call_handler(
         api.players.async_remove_players(payload),
         "Remove global players",

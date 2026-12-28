@@ -7,7 +7,7 @@ class PlayersCard extends BsmCard {
   static properties = {
     playerName: { state: true },
     xuid: { state: true },
-    editingXuid: { state: true },
+    editingId: { state: true },
     editName: { state: true },
     editXuid: { state: true },
     search: { state: true },
@@ -16,7 +16,7 @@ class PlayersCard extends BsmCard {
     super();
     this.playerName = "";
     this.xuid = "";
-    this.editingXuid = "";
+    this.editingId = null;
     this.editName = "";
     this.editXuid = "";
     this.search = "";
@@ -24,26 +24,26 @@ class PlayersCard extends BsmCard {
   selectedChanged() {
     this.playerName = "";
     this.xuid = "";
-    this.editingXuid = "";
+    this.editingId = null;
     this.editName = "";
     this.editXuid = "";
     this.search = "";
   }
   startEdit(player) {
-    this.editingXuid = player.xuid;
+    this.editingId = player.id ?? null;
     this.editName = player.name || "";
     this.editXuid = player.xuid || "";
     this.error = "";
   }
   cancelEdit() {
-    this.editingXuid = "";
+    this.editingId = null;
     this.editName = "";
     this.editXuid = "";
   }
   async saveEdit() {
     const name = this.editName.trim();
     const xuid = this.editXuid.trim();
-    if (!name || !isValidXuid(xuid)) {
+    if (this.editingId == null || !name || !isValidXuid(xuid)) {
       this.error =
         "Enter a player name and a valid unsigned 64-bit integer XUID.";
       return;
@@ -52,7 +52,7 @@ class PlayersCard extends BsmCard {
       await this.action(
         "update_global_player",
         {
-          current_xuid: this.editingXuid,
+          player_id: this.editingId,
           player_name: name,
           xuid,
         },
@@ -103,7 +103,7 @@ class PlayersCard extends BsmCard {
             </thead>
             <tbody>
               ${players.map((player) =>
-                this.editingXuid === player.xuid
+                this.editingId !== null && this.editingId === player.id
                   ? html`<tr>
                       <td>
                         <input
@@ -144,15 +144,16 @@ class PlayersCard extends BsmCard {
                       <td class="actions">
                         <button
                           type="button"
-                          ?disabled=${this.busy || !this.available || this.actionDenied("update_global_player")}
+                          ?disabled=${this.busy || !this.available || player.id == null || this.actionDenied("update_global_player")}
                           @click=${() => this.startEdit(player)}
                         >
                           Edit</button
                         >${this.button(
                           "Remove",
                           "remove_global_players",
-                          { xuids: [player.xuid] },
+                          { player_ids: [player.id] },
                           {
+                            disabled: player.id == null,
                             message: `Removed ${player.name || player.xuid}.`,
                             confirm: `Remove ${player.name || player.xuid} from global players?`,
                           },

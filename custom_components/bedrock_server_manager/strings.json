@@ -416,9 +416,9 @@
       "name": "Update Global Player",
       "description": "Updates an existing player's gamertag and/or XUID in the BSM manager's global player database. Targets a BSM manager instance.",
       "fields": {
-        "current_xuid": {
-          "name": "Current XUID",
-          "description": "The player's existing XUID to update."
+        "player_id": {
+          "name": "Player ID",
+          "description": "The player's numeric database ID to update."
         },
         "player_name": {
           "name": "Player Name",
@@ -432,11 +432,11 @@
     },
     "remove_global_players": {
       "name": "Remove Global Players",
-      "description": "Removes one or more players by XUID from the BSM manager's global player database. Targets a BSM manager instance.",
+      "description": "Removes one or more players by numeric ID from the BSM manager's global player database. Targets a BSM manager instance.",
       "fields": {
-        "xuids": {
-          "name": "Player XUIDs",
-          "description": "A list of player XUIDs to remove from the global player database."
+        "player_ids": {
+          "name": "Player IDs",
+          "description": "A list of numeric player database IDs to remove from the global player database."
         }
       }
     },
