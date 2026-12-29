@@ -1268,10 +1268,22 @@
     },
     "retry_execution_group": {
       "name": "Retry execution group",
-      "description": "Retry failed, interrupted, or skipped targets in an execution group in-place.",
+      "description": "Retry failed, interrupted, skipped, or cancelled targets in an execution group in-place.",
       "fields": {
         "group_id": {
           "name": "Group id"
+        }
+      }
+    },
+    "control_execution_group": {
+      "name": "Control execution group",
+      "description": "Pause, resume, or cancel an active or paused execution group.",
+      "fields": {
+        "group_id": {
+          "name": "Group id"
+        },
+        "action": {
+          "name": "Action"
         }
       }
     },

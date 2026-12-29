@@ -165,6 +165,7 @@ class SchedulerCard extends InspectorCard {
         "delete_schedule",
         "control_schedule",
         "retry_execution_group",
+        "control_execution_group",
       ].includes(service)
     )
       await this.read("list_schedules");
@@ -271,9 +272,18 @@ class SchedulerCard extends InspectorCard {
                     Boolean(latestGroup) &&
                     ((latestGroup.failed_targets || 0) > 0 ||
                       (latestGroup.skipped_targets || 0) > 0 ||
-                      ["partial", "failed", "interrupted"].includes(
-                        latestGroup.status,
-                      ));
+                      [
+                        "partial",
+                        "failed",
+                        "interrupted",
+                        "cancelled",
+                      ].includes(latestGroup.status));
+                  const canPauseGroup =
+                    Boolean(latestGroup) &&
+                    ["pending", "running"].includes(latestGroup.status);
+                  const canResumeGroup =
+                    Boolean(latestGroup) && latestGroup.status === "paused";
+                  const canCancelGroup = canPauseGroup || canResumeGroup;
                   return html`<div class="tile">
                     <strong>${entry.schedule_id}</strong
                     ><span
@@ -303,12 +313,70 @@ class SchedulerCard extends InspectorCard {
                     <div class="actions">
                       ${[["run_now", "Run now"], [entry.configuration.enabled ? "pause" : "resume", entry.configuration.enabled ? "Pause" : "Resume"], ...(["failed", "partial", "interrupted", "deferred"].includes(entry.last_status) ? [["retry", "Retry now"]] : [])].map(([action, label]) => html`<button ?disabled=${disabled || this.actionDenied("control_schedule") || (["run_now", "retry"].includes(action) && !entry.available)} @click=${() => this.action("control_schedule", { schedule_id: entry.schedule_id, action, ...(entry.revision ? { revision: entry.revision } : {}) }, "Schedule action accepted.", { confirm: action === "run_now" || action === "retry" ? `${label} for ${entry.schedule_id}?` : null })}>${label}</button>`)}
                       ${
+                        canPauseGroup
+                          ? html`<button
+                              ?disabled=${disabled || this.actionDenied("control_execution_group")}
+                              @click=${() =>
+                                this.action(
+                                  "control_execution_group",
+                                  {
+                                    group_id: latestGroup.group_id,
+                                    action: "pause",
+                                  },
+                                  "Execution group paused.",
+                                )}
+                            >
+                              Pause Run
+                            </button>`
+                          : ""
+                      }
+                      ${
+                        canResumeGroup
+                          ? html`<button
+                              ?disabled=${disabled || this.actionDenied("control_execution_group")}
+                              @click=${() =>
+                                this.action(
+                                  "control_execution_group",
+                                  {
+                                    group_id: latestGroup.group_id,
+                                    action: "resume",
+                                  },
+                                  "Execution group resumed.",
+                                )}
+                            >
+                              Resume Run
+                            </button>`
+                          : ""
+                      }
+                      ${
+                        canCancelGroup
+                          ? html`<button
+                              ?disabled=${disabled || this.actionDenied("control_execution_group")}
+                              @click=${() =>
+                                this.action(
+                                  "control_execution_group",
+                                  {
+                                    group_id: latestGroup.group_id,
+                                    action: "cancel",
+                                  },
+                                  "Execution group cancelled.",
+                                  {
+                                    confirm: `Cancel execution group ${latestGroup.group_id}?`,
+                                  },
+                                )}
+                            >
+                              Cancel Run
+                            </button>`
+                          : ""
+                      }
+                      ${
                         canRetryGroup
                           ? html`<button
                               ?disabled=${disabled || this.actionDenied("retry_execution_group")}
                               @click=${() =>
                                 this.action(
                                   "retry_execution_group",
+                                  "control_execution_group",
                                   { group_id: latestGroup.group_id },
                                   "Failed targets queued for retry.",
                                   {

@@ -97,6 +97,12 @@ from custom_components.bedrock_server_manager.operational_services import (
             {"path_params": {"group_id": "grp1"}},
         ),
         (
+            "control_execution_group",
+            {"group_id": "grp1", "action": "pause"},
+            None,
+            {"path_params": {"group_id": "grp1"}, "json_data": {"action": "pause"}},
+        ),
+        (
             "list_scheduler_targets",
             {"resource_type": "servers"},
             None,

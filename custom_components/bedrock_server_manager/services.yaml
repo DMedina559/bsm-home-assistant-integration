@@ -1694,8 +1694,8 @@ get_execution_group:
 
 retry_execution_group:
   name: Retry execution group
-  description: Retry failed, interrupted, or skipped targets in an execution group
-    in-place.
+  description: Retry failed, interrupted, skipped, or cancelled targets in an execution
+    group in-place.
   target:
     entity:
       domain: sensor
@@ -1706,6 +1706,29 @@ retry_execution_group:
       required: true
       selector:
         text: {}
+
+control_execution_group:
+  name: Control execution group
+  description: Pause, resume, or cancel an active or paused execution group.
+  target:
+    entity:
+      domain: sensor
+      integration: bedrock_server_manager
+  fields:
+    group_id:
+      name: Group id
+      required: true
+      selector:
+        text: {}
+    action:
+      name: Action
+      required: true
+      selector:
+        select:
+          options:
+            - pause
+            - resume
+            - cancel
 
 list_scheduler_targets:
   name: List scheduler target options

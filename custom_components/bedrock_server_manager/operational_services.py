@@ -352,6 +352,16 @@ ACTIONS.update(
             ("group_id",),
             mutation=True,
         ),
+        "control_execution_group": OperationalAction(
+            "control_execution_group",
+            {
+                vol.Required("group_id"): cv.string,
+                vol.Required("action"): vol.In(("pause", "resume", "cancel")),
+            },
+            ("group_id",),
+            mutation=True,
+            body=True,
+        ),
         "list_scheduler_targets": OperationalAction(
             "list_scheduler_targets",
             {
