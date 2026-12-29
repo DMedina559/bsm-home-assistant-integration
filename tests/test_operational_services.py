@@ -298,7 +298,12 @@ def test_dedicated_operations_are_shipped_or_explicit_discovery_extensions():
     operations = index_operations(generated_schema())
     # Scheduler controls intentionally use live discovery until the SDK release.
     assert {spec.operation for spec in ACTIONS.values()} <= operations.keys() | {
-        "control_schedule"
+        "control_schedule",
+        "list_schedule_groups",
+        "get_execution_group",
+        "retry_execution_group",
+        "control_execution_group",
+        "list_scheduler_targets",
     }
 
 

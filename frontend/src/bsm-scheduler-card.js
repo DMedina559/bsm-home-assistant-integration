@@ -376,7 +376,6 @@ class SchedulerCard extends InspectorCard {
                               @click=${() =>
                                 this.action(
                                   "retry_execution_group",
-                                  "control_execution_group",
                                   { group_id: latestGroup.group_id },
                                   "Failed targets queued for retry.",
                                   {

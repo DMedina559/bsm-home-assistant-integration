@@ -52,7 +52,7 @@ import{b as v}from"./shared-JCWZIVII.js";import{i as a,j as _,l as k}from"./shar
                             </button>`:""}
                       ${g?a`<button
                               ?disabled=${s||this.actionDenied("retry_execution_group")}
-                              @click=${()=>this.action("retry_execution_group","control_execution_group",{group_id:n.group_id},"Failed targets queued for retry.",{confirm:`Retry failed targets in group ${n.group_id}?`})}
+                              @click=${()=>this.action("retry_execution_group",{group_id:n.group_id},"Failed targets queued for retry.",{confirm:`Retry failed targets in group ${n.group_id}?`})}
                             >
                               Retry Failed
                             </button>`:""}
