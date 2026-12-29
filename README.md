@@ -246,7 +246,7 @@ Changes trigger an automatic reload of the integration.
 
 ## Troubleshooting
 
-*   **Errors during Setup/Load:** Check Home Assistant logs (Settings -> System -> Logs) for messages related to `bedrock_server_manager`. Verify BSM API access, credentials, port, and domain name consistency (underscores only in code/directory). Ensure `/api/servers` and `/api/info` endpoints exist on your BSM.
+*   **Errors during Setup/Load:** Check Home Assistant logs (Settings -> System -> Logs) for messages related to `bedrock_server_manager`. Verify BSM API access, credentials, port, and domain name consistency (underscores only in code/directory). Ensure `/api/versions`, `/api/v1/servers`, and `/api/v1/info` endpoints exist on your BSM.
 *   **Entities Unavailable:** Check HA logs for coordinator errors. Ensure BSM is running.
 *   **Custom Card Issues:** Clear browser cache thoroughly after updating card JS files or HA. Check browser's developer console (F12) for JavaScript errors.
 *   **Debug Logging:** Add to `configuration.yaml` and restart HA:

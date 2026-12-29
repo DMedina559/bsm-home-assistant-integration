@@ -1,4 +1,4 @@
-import{g as a,i as s,l as r,m as n}from"./shared-H7PK4CHZ.js";var i=class extends n{static key="server_bans_count";static title="Server bans";static properties={player:{state:!0},xuid:{state:!0},reason:{state:!0}};constructor(){super(),this.player="",this.xuid="",this.reason=""}selectedChanged(){this.player="",this.xuid="",this.reason=""}render(){return this.frame(s`<div class="scroll">
+import{g as a,i as s,l as r,m as n}from"./shared-5XY5SSVD.js";var i=class extends n{static key="server_bans_count";static title="Server bans";static properties={player:{state:!0},xuid:{state:!0},reason:{state:!0}};constructor(){super(),this.player="",this.xuid="",this.reason=""}selectedChanged(){this.player="",this.xuid="",this.reason=""}render(){return this.frame(s`<div class="scroll">
           <table>
             <thead>
               <tr>

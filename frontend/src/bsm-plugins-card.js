@@ -26,6 +26,29 @@ class PluginsCard extends BsmCard {
               Settings:
               ${[plugin.has_settings && "Plugin", plugin.has_global_settings && "Global", plugin.has_server_settings && "Server"].filter(Boolean).join(" · ") || "None"}
             </p>
+            ${
+              plugin.plugin_api_version || plugin.api_compatibility
+                ? html`<p class="muted">
+                    API:
+                    ${[
+                      plugin.plugin_api_version &&
+                        `v${plugin.plugin_api_version}`,
+                      plugin.api_compatibility,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}${
+                      plugin.api_compatibility_message
+                        ? ` — ${plugin.api_compatibility_message}`
+                        : ""
+                    }
+                  </p>`
+                : ""
+            }
+            ${
+              plugin.error_message
+                ? html`<p class="error">${plugin.error_message}</p>`
+                : ""
+            }
             ${this.button(plugin.enabled ? "Disable" : "Enable", "set_plugin_enabled", { plugin_name: name, plugin_enabled: !plugin.enabled }, { message: "Plugin state updated." })}
             ${this.button("Reload this plugin", "reload_plugin", { plugin_name: name }, { message: "Plugin reloaded.", confirm: "Reload this plugin? Its current listeners and tasks will be drained." })}
           </section>`,

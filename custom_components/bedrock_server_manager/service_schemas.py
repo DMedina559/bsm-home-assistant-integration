@@ -12,7 +12,6 @@ from .const import (
     FIELD_BACKUP_FILE,
     FIELD_COMMAND,
     FIELD_CONFIRM_DELETE,
-    FIELD_CURRENT_XUID,
     FIELD_DIRECTORY,
     FIELD_EVENT_NAME,
     FIELD_EVENT_PAYLOAD,
@@ -23,6 +22,8 @@ from .const import (
     FIELD_PACK_TYPE,
     FIELD_PACK_UUID,
     FIELD_PERMISSIONS,
+    FIELD_PLAYER_ID,
+    FIELD_PLAYER_IDS,
     FIELD_PLAYER_NAME,
     FIELD_PLAYERS,
     FIELD_PLUGIN_ENABLED,
@@ -259,7 +260,7 @@ ADD_GLOBAL_PLAYERS_SERVICE_SCHEMA = vol.Schema(
 )
 UPDATE_GLOBAL_PLAYER_SERVICE_SCHEMA = vol.Schema(
     {
-        vol.Required(FIELD_CURRENT_XUID): cv.string,
+        vol.Required(FIELD_PLAYER_ID): vol.All(vol.Coerce(int), vol.Range(min=1)),
         vol.Required(FIELD_PLAYER_NAME): cv.string,
         vol.Required(FIELD_XUID): _validate_xuid,
         **TARGETING_SCHEMA_FIELDS,
@@ -267,7 +268,9 @@ UPDATE_GLOBAL_PLAYER_SERVICE_SCHEMA = vol.Schema(
 )
 REMOVE_GLOBAL_PLAYERS_SERVICE_SCHEMA = vol.Schema(
     {
-        vol.Required(FIELD_XUIDS): vol.All(cv.ensure_list, [cv.string]),
+        vol.Required(FIELD_PLAYER_IDS): vol.All(
+            cv.ensure_list, [vol.All(vol.Coerce(int), vol.Range(min=1))]
+        ),
         **TARGETING_SCHEMA_FIELDS,
     }
 )

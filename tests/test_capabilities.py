@@ -228,7 +228,7 @@ async def test_token_client_can_fetch_flat_public_info_after_discovery():
 
     def respond(request):
         requests.append(request)
-        assert request.url.path == "/api/info"
+        assert request.url.path == "/api/v1/info"
         assert "authorization" not in request.headers
         return httpx.Response(200, json=info)
 

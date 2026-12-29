@@ -79,6 +79,18 @@ from custom_components.bedrock_server_manager.operational_services import (
                 "json_data": {"action": "verify"},
             },
         ),
+        (
+            "list_host_credentials",
+            {},
+            None,
+            {"path_params": {}, "query": {}},
+        ),
+        (
+            "rotate_host_credential",
+            {"credential_kind": "backup", "confirm": True},
+            None,
+            {"path_params": {"credential_kind": "backup"}, "json_data": {}},
+        ),
     ],
 )
 async def test_current_actions_route_only_contract_fields(

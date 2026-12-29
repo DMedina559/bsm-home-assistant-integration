@@ -453,13 +453,15 @@ update_global_player:
       domain: sensor
       integration: bedrock_server_manager
   fields:
-    current_xuid:
-      name: Current XUID
-      description: "The player's existing XUID to update."
+    player_id:
+      name: Player ID
+      description: "The player's numeric database ID to update."
       required: true
-      example: "2535412345678901"
+      example: 1
       selector:
-        text:
+        number:
+          min: 1
+          mode: box
     player_name:
       name: Player Name
       description: "The updated gamertag for the player."
@@ -477,17 +479,17 @@ update_global_player:
 
 remove_global_players:
   name: Remove Global Players
-  description: "Removes one or more players by XUID from the BSM manager's global player database. Targets a BSM manager instance."
+  description: "Removes one or more players by numeric ID from the BSM manager's global player database. Targets a BSM manager instance."
   target:
     entity:
       domain: sensor
       integration: bedrock_server_manager
   fields:
-    xuids:
-      name: Player XUIDs
-      description: "A list of player XUIDs to remove from the global player database."
+    player_ids:
+      name: Player IDs
+      description: "A list of numeric player database IDs to remove from the global player database."
       required: true
-      example: '["2535412345678901"]'
+      example: "[1]"
       selector:
         object: {}
 
@@ -1559,9 +1561,9 @@ cleanup_backup_destination:
       selector:
         text: {}
 
-list_backup_keys:
-  name: List backup keys
-  description: List backup keys. Uses the live backend contract and supports response
+list_host_credentials:
+  name: List host credentials
+  description: List host credentials. Uses the live backend contract and supports response
     data.
   target:
     entity:
@@ -1569,15 +1571,24 @@ list_backup_keys:
       integration: bedrock_server_manager
   fields: {}
 
-rotate_backup_key:
-  name: Rotate backup key
-  description: Rotate backup key. Uses the live backend contract and supports response
-    data.
+rotate_host_credential:
+  name: Rotate host credential
+  description: Rotate a host credential (jwt, mfa, or backup). Uses the live backend
+    contract and supports response data.
   target:
     entity:
       domain: sensor
       integration: bedrock_server_manager
   fields:
+    credential_kind:
+      name: Credential kind
+      required: true
+      selector:
+        select:
+          options:
+            - jwt
+            - mfa
+            - backup
     confirm:
       name: Confirm
       required: true

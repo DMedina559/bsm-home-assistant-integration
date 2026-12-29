@@ -38,7 +38,6 @@ from .const import (
     FIELD_BACKUP_FILE,
     FIELD_COMMAND,
     FIELD_CONFIRM_DELETE,
-    FIELD_CURRENT_XUID,
     FIELD_DIRECTORY,
     FIELD_EVENT_NAME,
     FIELD_EVENT_PAYLOAD,
@@ -49,6 +48,8 @@ from .const import (
     FIELD_PACK_TYPE,
     FIELD_PACK_UUID,
     FIELD_PERMISSIONS,
+    FIELD_PLAYER_ID,
+    FIELD_PLAYER_IDS,
     FIELD_PLAYER_NAME,
     FIELD_PLAYERS,
     FIELD_PLUGIN_ENABLED,
@@ -1241,7 +1242,7 @@ async def async_handle_update_global_player_service(
         service,
         hass,
         _async_handle_update_global_player,
-        service.data[FIELD_CURRENT_XUID],
+        service.data[FIELD_PLAYER_ID],
         service.data[FIELD_PLAYER_NAME],
         service.data[FIELD_XUID],
     )
@@ -1251,7 +1252,10 @@ async def async_handle_remove_global_players_service(
     service: ServiceCall, hass: HomeAssistant
 ):
     return await _execute_manager_targeted_service(
-        service, hass, _async_handle_remove_global_players, service.data[FIELD_XUIDS]
+        service,
+        hass,
+        _async_handle_remove_global_players,
+        service.data[FIELD_PLAYER_IDS],
     )
 
 

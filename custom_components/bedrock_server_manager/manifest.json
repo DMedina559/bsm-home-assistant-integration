@@ -19,7 +19,7 @@
     "bsm_api_client"
   ],
   "requirements": [
-    "bsm-api-client@https://github.com/DMedina559/bsm-api-client/archive/1b8451b9058048c1d139bd7c531da162396e7e37.zip#subdirectory=packages/bsm-api-client"
+    "bsm-api-client@https://github.com/DMedina559/bsm-api-client/archive/ea3116ce8f60de6e76cdf5708039ae36c8066d7c.zip#subdirectory=packages/bsm-api-client"
   ],
   "version": "0.19.0"
 }

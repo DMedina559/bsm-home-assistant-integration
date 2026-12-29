@@ -283,12 +283,14 @@ ACTIONS.update(
             mutation=True,
             body=True,
         ),
-        "list_backup_keys": OperationalAction("list_backup_keys", {}),
-        "rotate_backup_key": OperationalAction(
-            "rotate_backup_key",
+        "list_host_credentials": OperationalAction("list_host_credentials", {}),
+        "rotate_host_credential": OperationalAction(
+            "rotate_host_credential",
             {
+                vol.Required("credential_kind"): vol.In(["jwt", "mfa", "backup"]),
                 vol.Required("confirm"): vol.In([True]),
             },
+            ("credential_kind",),
             mutation=True,
             body=True,
         ),
@@ -354,10 +356,10 @@ def _request_kwargs(spec, fields, path):
     kwargs: dict[str, Any] = {"path_params": path}
     if spec.operation == "save_schedule":
         kwargs["json_data"] = fields["configuration"]
-    elif spec.operation == "rotate_backup_key":
+    elif spec.operation == "rotate_host_credential":
         if fields.pop("confirm", False) is not True:
             raise ServiceValidationError(
-                "Explicit key rotation confirmation is required"
+                "Explicit credential rotation confirmation is required"
             )
         kwargs["json_data"] = {}
     elif spec.body or spec.operation == "compare_diagnostic_snapshots":

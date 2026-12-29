@@ -1,4 +1,4 @@
-import{a as r,e as o,i as e,l as i,m as a}from"./shared-H7PK4CHZ.js";var s=class extends a{static title="Server monitor";static getConfigForm(){let t=super.getConfigForm();return t.schema.push({name:"history_hours",selector:{number:{min:1,max:168,mode:"box"}}}),t}render(){let t=o(this.hass,this.selection,"server_control");return this.frame(e`<div class="grid">
+import{a as r,e as o,i as e,l as i,m as a}from"./shared-5XY5SSVD.js";var s=class extends a{static title="Server monitor";static getConfigForm(){let t=super.getConfigForm();return t.schema.push({name:"history_hours",selector:{number:{min:1,max:168,mode:"box"}}}),t}render(){let t=o(this.hass,this.selection,"server_control");return this.frame(e`<div class="grid">
           ${["status","online_players_count","cpu_percent","memory_mb","uptime_seconds"].map(n=>this.metric(this.stateFor(n)))}
         </div>
         <div class="actions">

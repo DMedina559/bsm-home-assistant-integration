@@ -175,9 +175,9 @@ async def test_flattened_status_survives_sdk_and_ha_action(hass, is_running):
     payload = {"status": "success", "is_running": is_running}
 
     def respond(request):
-        if request.url.path == "/api/openapi.json":
+        if request.url.path == "/api/v1/openapi.json":
             return httpx.Response(200, json=generated_schema())
-        assert request.url.path == "/api/server/alpha/status"
+        assert request.url.path == "/api/v1/server/alpha/status"
         return httpx.Response(200, json=payload)
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
