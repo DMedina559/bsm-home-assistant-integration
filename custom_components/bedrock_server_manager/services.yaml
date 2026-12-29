@@ -1629,8 +1629,9 @@ save_schedule:
       required: true
       selector:
         object: {}
-      description: 'Schedule fields: task, server_name, time, IANA timezone, weekdays
-        (Monday=0), enabled, catch_up, stagger_minutes, options.'
+      description: 'Schedule fields: task, targets, execution (mode, delay_seconds,
+        max_concurrency, continue_on_failure, overlap_policy), time, IANA timezone,
+        weekdays (Monday=0), enabled, catch_up, options.'
 
 delete_schedule:
   name: Delete schedule
@@ -1643,6 +1644,102 @@ delete_schedule:
   fields:
     schedule_id:
       name: Schedule id
+      required: true
+      selector:
+        text: {}
+
+list_schedule_groups:
+  name: List schedule execution groups
+  description: List execution groups for a schedule. Supports response data.
+  target:
+    entity:
+      domain: sensor
+      integration: bedrock_server_manager
+  fields:
+    schedule_id:
+      name: Schedule id
+      required: true
+      selector:
+        text: {}
+    limit:
+      name: Limit
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    offset:
+      name: Offset
+      required: false
+      selector:
+        number:
+          min: 0
+          mode: box
+
+get_execution_group:
+  name: Get execution group
+  description: Inspect per-target execution status for an execution group. Supports
+    response data.
+  target:
+    entity:
+      domain: sensor
+      integration: bedrock_server_manager
+  fields:
+    group_id:
+      name: Group id
+      required: true
+      selector:
+        text: {}
+
+retry_execution_group:
+  name: Retry execution group
+  description: Retry failed, interrupted, skipped, or cancelled targets in an execution
+    group in-place.
+  target:
+    entity:
+      domain: sensor
+      integration: bedrock_server_manager
+  fields:
+    group_id:
+      name: Group id
+      required: true
+      selector:
+        text: {}
+
+control_execution_group:
+  name: Control execution group
+  description: Pause, resume, or cancel an active or paused execution group.
+  target:
+    entity:
+      domain: sensor
+      integration: bedrock_server_manager
+  fields:
+    group_id:
+      name: Group id
+      required: true
+      selector:
+        text: {}
+    action:
+      name: Action
+      required: true
+      selector:
+        select:
+          options:
+            - pause
+            - resume
+            - cancel
+
+list_scheduler_targets:
+  name: List scheduler target options
+  description: Enumerate available targets for a registered scheduler resource adapter.
+  target:
+    entity:
+      domain: sensor
+      integration: bedrock_server_manager
+  fields:
+    resource_type:
+      name: Resource type
       required: true
       selector:
         text: {}

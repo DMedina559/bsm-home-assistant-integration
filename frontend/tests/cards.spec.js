@@ -1423,17 +1423,23 @@ test("snapshot backups show loading and require a completed restore review", asy
   expect(pending).toHaveLength(0);
 });
 
-test("scheduler saves IANA timezone and verification settings", async ({
+test("scheduler saves IANA timezone, multi-target servers, and execution policy", async ({
   page,
 }) => {
   await mount(page, "bsm-scheduler-card", { entity: "sensor.version" });
   await page.getByLabel("Schedule ID", { exact: true }).fill("verify-nightly");
   await page.getByLabel("Task", { exact: true }).selectOption("backup:verify");
-  await page.getByLabel("Server name", { exact: true }).fill("Alpha");
+  await page
+    .getByLabel("Servers (comma-separated)", { exact: true })
+    .fill("Alpha, Beta");
   await page.getByLabel("Time", { exact: true }).fill("03:30");
   await page
     .getByLabel("Timezone", { exact: true })
     .fill("America/Los_Angeles");
+  await page
+    .getByLabel("Execution mode", { exact: true })
+    .selectOption("staggered");
+  await page.getByLabel("Delay (seconds)", { exact: true }).fill("120");
   await page
     .getByRole("button", { name: "Save schedule", exact: true })
     .click();
@@ -1444,7 +1450,13 @@ test("scheduler saves IANA timezone and verification settings", async ({
     task: "backup:verify",
     timezone: "America/Los_Angeles",
     time: "03:30",
-    server_name: "Alpha",
+    targets: { servers: ["Alpha", "Beta"] },
+    execution: {
+      mode: "staggered",
+      delay_seconds: 120,
+      continue_on_failure: true,
+      overlap_policy: "skip",
+    },
     weekdays: [0, 1, 2, 3, 4, 5, 6],
     options: {},
   });
@@ -1455,7 +1467,9 @@ test("scheduler inherits the application timezone when left blank", async ({
 }) => {
   await mount(page, "bsm-scheduler-card", { entity: "sensor.version" });
   await page.getByLabel("Schedule ID", { exact: true }).fill("inherited-zone");
-  await page.getByLabel("Server name", { exact: true }).fill("Alpha");
+  await page
+    .getByLabel("Servers (comma-separated)", { exact: true })
+    .fill("Alpha");
   await page
     .getByRole("button", { name: "Save schedule", exact: true })
     .click();
@@ -1464,9 +1478,12 @@ test("scheduler inherits the application timezone when left blank", async ({
   );
   expect(request.service_data.configuration).not.toHaveProperty("timezone");
   expect(request.service_data.configuration.enabled).toBe(false);
+  expect(request.service_data.configuration.targets).toEqual({
+    servers: ["Alpha"],
+  });
 });
 
-test("scheduler protects drafts and forwards control revisions", async ({
+test("scheduler protects drafts, forwards control revisions, and retries failed groups", async ({
   page,
 }) => {
   await mount(page, "bsm-scheduler-card", { entity: "sensor.version" });
@@ -1484,18 +1501,34 @@ test("scheduler protects drafts and forwards control revisions", async ({
                     {
                       schedule_id: "nightly",
                       configuration: {
-                        task: "verify",
-                        server_name: "Alpha",
+                        task: "backup:verify",
+                        targets: { servers: ["Alpha", "Beta"] },
+                        execution: {
+                          mode: "parallel",
+                          delay_seconds: 0,
+                          continue_on_failure: true,
+                          overlap_policy: "skip",
+                        },
                         enabled: true,
                         time: "03:00",
                         timezone: "UTC",
                         weekdays: [0, 1, 2, 3, 4, 5, 6],
                         catch_up: true,
-                        stagger_minutes: 0,
                         options: {},
                       },
                       available: true,
                       revision: "current",
+                      last_status: "partial",
+                      recent_groups: [
+                        {
+                          group_id: "grp-1",
+                          status: "partial",
+                          total_targets: 2,
+                          completed_targets: 1,
+                          failed_targets: 1,
+                          skipped_targets: 0,
+                        },
+                      ],
                     },
                   ],
                 },
@@ -1524,6 +1557,12 @@ test("scheduler protects drafts and forwards control revisions", async ({
     action: "pause",
     revision: "current",
   });
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Retry Failed", exact: true }).click();
+  const retryReq = await page.evaluate(() =>
+    window.requests.find((r) => r.service === "retry_execution_group"),
+  );
+  expect(retryReq.service_data).toEqual({ group_id: "grp-1" });
 });
 
 test("scoped capabilities disable denied actions and recover after grants change", async ({
@@ -1596,7 +1635,9 @@ test("scheduler discovers built-in and plugin tasks on open and refresh", async 
   await expect(page.getByText("Provided by: cleanup_plugin")).toBeVisible();
   await page.getByLabel("Task options", { exact: true }).fill('{"age": 7}');
   await page.getByLabel("Schedule ID", { exact: true }).fill("plugin-job");
-  await page.getByLabel("Server name", { exact: true }).fill("Alpha");
+  await page
+    .getByLabel("Servers (comma-separated)", { exact: true })
+    .fill("Alpha");
   await page
     .getByRole("button", { name: "Save schedule", exact: true })
     .click();

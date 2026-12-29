@@ -50,12 +50,20 @@ from custom_components.bedrock_server_manager.operational_services import (
             "save_schedule",
             {
                 "schedule_id": "nightly",
-                "configuration": {"task": "verify", "timezone": "America/Los_Angeles"},
+                "configuration": {
+                    "task": "backup:verify",
+                    "targets": {"servers": ["alpha"]},
+                    "timezone": "America/Los_Angeles",
+                },
             },
             None,
             {
                 "path_params": {"schedule_id": "nightly"},
-                "json_data": {"task": "verify", "timezone": "America/Los_Angeles"},
+                "json_data": {
+                    "task": "backup:verify",
+                    "targets": {"servers": ["alpha"]},
+                    "timezone": "America/Los_Angeles",
+                },
             },
         ),
         (
@@ -69,6 +77,36 @@ from custom_components.bedrock_server_manager.operational_services import (
             {"server_name": "alpha"},
             None,
             {"path_params": {}, "query": {"server_name": "alpha"}},
+        ),
+        (
+            "list_schedule_groups",
+            {"schedule_id": "nightly", "limit": 10},
+            None,
+            {"path_params": {"schedule_id": "nightly"}, "query": {"limit": 10}},
+        ),
+        (
+            "get_execution_group",
+            {"group_id": "grp1"},
+            None,
+            {"path_params": {"group_id": "grp1"}},
+        ),
+        (
+            "retry_execution_group",
+            {"group_id": "grp1"},
+            None,
+            {"path_params": {"group_id": "grp1"}},
+        ),
+        (
+            "control_execution_group",
+            {"group_id": "grp1", "action": "pause"},
+            None,
+            {"path_params": {"group_id": "grp1"}, "json_data": {"action": "pause"}},
+        ),
+        (
+            "list_scheduler_targets",
+            {"resource_type": "servers"},
+            None,
+            {"path_params": {"resource_type": "servers"}},
         ),
         (
             "manage_server_snapshot",

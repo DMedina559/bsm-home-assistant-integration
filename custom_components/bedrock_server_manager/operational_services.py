@@ -326,6 +326,49 @@ ACTIONS.update(
             ("schedule_id",),
             mutation=True,
         ),
+        "list_schedule_groups": OperationalAction(
+            "list_schedule_groups",
+            {
+                vol.Required("schedule_id"): cv.string,
+                vol.Optional("limit"): vol.All(
+                    vol.Coerce(int), vol.Range(min=1, max=100)
+                ),
+                vol.Optional("offset"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+            },
+            ("schedule_id",),
+        ),
+        "get_execution_group": OperationalAction(
+            "get_execution_group",
+            {
+                vol.Required("group_id"): cv.string,
+            },
+            ("group_id",),
+        ),
+        "retry_execution_group": OperationalAction(
+            "retry_execution_group",
+            {
+                vol.Required("group_id"): cv.string,
+            },
+            ("group_id",),
+            mutation=True,
+        ),
+        "control_execution_group": OperationalAction(
+            "control_execution_group",
+            {
+                vol.Required("group_id"): cv.string,
+                vol.Required("action"): vol.In(("pause", "resume", "cancel")),
+            },
+            ("group_id",),
+            mutation=True,
+            body=True,
+        ),
+        "list_scheduler_targets": OperationalAction(
+            "list_scheduler_targets",
+            {
+                vol.Required("resource_type"): cv.string,
+            },
+            ("resource_type",),
+        ),
     }
 )
 
@@ -368,7 +411,13 @@ def _request_kwargs(spec, fields, path):
         if fields.get("confirm") is not True:
             raise ServiceValidationError("Explicit shutdown confirmation is required")
         kwargs["json_data"] = {}
-    elif spec.operation not in {"list_audit_logs", "delete_schedule"}:
+    elif spec.operation not in {
+        "list_audit_logs",
+        "delete_schedule",
+        "get_execution_group",
+        "retry_execution_group",
+        "list_scheduler_targets",
+    }:
         kwargs["query"] = fields
     return kwargs
 
