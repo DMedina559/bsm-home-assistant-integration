@@ -1229,7 +1229,7 @@
         },
         "configuration": {
           "name": "Configuration",
-          "description": "Schedule fields: task, server_name, time, IANA timezone, weekdays (Monday=0), enabled, catch_up, stagger_minutes, options."
+          "description": "Schedule fields: task, targets, execution (mode, delay_seconds, max_concurrency, continue_on_failure, overlap_policy), time, IANA timezone, weekdays (Monday=0), enabled, catch_up, options."
         }
       }
     },
@@ -1239,6 +1239,48 @@
       "fields": {
         "schedule_id": {
           "name": "Schedule id"
+        }
+      }
+    },
+    "list_schedule_groups": {
+      "name": "List schedule execution groups",
+      "description": "List execution groups for a schedule. Supports response data.",
+      "fields": {
+        "schedule_id": {
+          "name": "Schedule id"
+        },
+        "limit": {
+          "name": "Limit"
+        },
+        "offset": {
+          "name": "Offset"
+        }
+      }
+    },
+    "get_execution_group": {
+      "name": "Get execution group",
+      "description": "Inspect per-target execution status for an execution group. Supports response data.",
+      "fields": {
+        "group_id": {
+          "name": "Group id"
+        }
+      }
+    },
+    "retry_execution_group": {
+      "name": "Retry execution group",
+      "description": "Retry failed, interrupted, or skipped targets in an execution group in-place.",
+      "fields": {
+        "group_id": {
+          "name": "Group id"
+        }
+      }
+    },
+    "list_scheduler_targets": {
+      "name": "List scheduler target options",
+      "description": "Enumerate available targets for a registered scheduler resource adapter.",
+      "fields": {
+        "resource_type": {
+          "name": "Resource type"
         }
       }
     },
